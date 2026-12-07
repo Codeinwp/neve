@@ -1,5 +1,4 @@
 import { test, expect, Page } from '@playwright/test';
-import { resolve } from 'path';
 
 const licenseKey = 'synthetic-license-key';
 const endpoint = '**/wp-json/neve_pro/v1/toggle_license';
@@ -9,13 +8,6 @@ const openLicenseCard = async (
 	valid = 'valid',
 	whiteLabel: false | { hideLicense: boolean } = false
 ) => {
-	// Use this checkout's build even when WordPress runs in a separate container.
-	await page.route('**/dashboard/build/dashboard.js*', (route) =>
-		route.fulfill({
-			path: resolve('assets/apps/dashboard/build/dashboard.js'),
-			contentType: 'application/javascript',
-		})
-	);
 	await page.route(
 		'**/wp-admin/admin.php?page=neve-welcome',
 		async (route) => {
