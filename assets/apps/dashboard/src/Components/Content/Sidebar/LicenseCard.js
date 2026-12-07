@@ -36,9 +36,7 @@ const LicenseCard = () => {
 		send(proApi + '/toggle_license', { key, action: toDo }).then(
 			(response) => {
 				setToastType(response.success ? 'success' : 'error');
-				if (response.success && 'deactivate' === toDo) {
-					setKey('');
-				}
+				setKey('deactivate' === toDo && response.success ? '' : key);
 				setToast(response.message);
 				setStatus(false);
 				if (response.license) {

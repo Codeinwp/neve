@@ -148,4 +148,37 @@ test.describe('Dashboard license recovery', () => {
 				.getByRole('button', { name: 'Deactivate', exact: true })
 		).toBeEnabled();
 	});
+	for (const editedKey of ['', 'different-license-value']) {
+		test(`pending activation restores its submitted key after editing to ${
+			editedKey || 'empty'
+		}`, async ({ page }) => {
+			let releaseResponse!: () => void;
+			const responseReady = new Promise<void>((resolve) => {
+				releaseResponse = resolve;
+			});
+			await page.route(endpoint, async (route) => {
+				await responseReady;
+				await route.fulfill({
+					json: {
+						success: true,
+						message: 'Activated.',
+						license: { key: licenseKey, valid: 'valid', tier: 3 },
+					},
+				});
+			});
+			await openLicenseCard(page, 'expired');
+			await page
+				.locator('form:has(#license-field)')
+				.getByRole('button', { name: 'Activate', exact: true })
+				.click();
+			await page.locator('#license-field').fill(editedKey);
+			releaseResponse();
+			await expect(
+				page
+					.locator('form:has(#license-field)')
+					.getByRole('button', { name: 'Deactivate', exact: true })
+			).toBeEnabled();
+			await expect(page.locator('#license-field')).toHaveValue(/e-key$/);
+		});
+	}
 });
