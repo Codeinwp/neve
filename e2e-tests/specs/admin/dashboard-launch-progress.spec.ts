@@ -113,7 +113,17 @@ test.describe('Dashboard launch progress saves', () => {
 				'aria-disabled',
 				'true'
 			);
-			// Observe beyond the debounce interval to detect a second save.
+			await expect(page.getByRole('checkbox').first()).toHaveCSS(
+				'cursor',
+				'not-allowed'
+			);
+			await expect(
+				page.getByRole('checkbox').first().locator('..')
+			).toHaveCSS('opacity', '0.5');
+			await expect(
+				page.getByRole('checkbox').first().locator('..')
+			).toHaveCSS('cursor', 'not-allowed');
+			// Confirm that reopening posts no second save while the first is pending.
 			await page.waitForTimeout(700);
 			expect(snapshots).toHaveLength(1);
 		} finally {
@@ -127,6 +137,16 @@ test.describe('Dashboard launch progress saves', () => {
 			'aria-disabled',
 			'false'
 		);
+		await expect(page.getByRole('checkbox').first()).toHaveCSS(
+			'cursor',
+			'pointer'
+		);
+		await expect(
+			page.getByRole('checkbox').first().locator('..')
+		).toHaveCSS('opacity', '1');
+		await expect(
+			page.getByRole('checkbox').first().locator('..')
+		).toHaveCSS('cursor', 'pointer');
 		await page.getByRole('checkbox').nth(1).click();
 		await expect.poll(() => snapshots.length).toBe(2);
 		expect(snapshots[1].identity.slice(0, 2)).toEqual([true, true]);

@@ -380,10 +380,13 @@ const StepSection = ({
 
 const StepItem = ({ step, index, isCompleted, onToggle, disabled }) => {
 	const checkboxClasses = cn(
-		'size-6 rounded border-2 flex items-center justify-center cursor-pointer transition-all shrink-0',
+		'size-6 rounded border-2 flex items-center justify-center transition-all shrink-0',
 		{
 			'bg-blue-600 border-blue-600': isCompleted,
-			'bg-white border-gray-300 hover:border-gray-400': !isCompleted,
+			'bg-white border-gray-300': !isCompleted,
+			'hover:border-gray-400': !isCompleted && !disabled,
+			'cursor-pointer': !disabled,
+			'cursor-not-allowed': disabled,
 		}
 	);
 
@@ -428,7 +431,13 @@ const StepItem = ({ step, index, isCompleted, onToggle, disabled }) => {
 
 	return (
 		<div
-			className="flex items-center gap-4 p-4 bg-gray-50 rounded-lg hover:bg-gray-100 transition-colors cursor-pointer"
+			className={cn(
+				'flex items-center gap-4 p-4 bg-gray-50 rounded-lg transition-colors',
+				{
+					'hover:bg-gray-100 cursor-pointer': !disabled,
+					'cursor-not-allowed opacity-50': disabled,
+				}
+			)}
 			onClick={handleRowClick}
 			onKeyDown={handleRowKeyDown}
 			role="button"
