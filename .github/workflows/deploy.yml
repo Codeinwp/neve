@@ -7,6 +7,10 @@ jobs:
   deploy:
     name: Deploy to server
     runs-on: ubuntu-22.04
+    outputs:
+      build_name: ${{ steps.release.outputs.build_name }}
+      build_version: ${{ steps.release.outputs.build_version }}
+      tag: ${{ steps.get_version.outputs.VERSION }}
     env:
       SSH_USERNAME: ${{ secrets.SSH_USERNAME }}
       SSH_KEY: ${{ secrets.SSH_KEY }}
@@ -23,7 +27,7 @@ jobs:
       
       - name: Get the version
         id: get_version
-        run: echo ::set-output name=VERSION::${GITHUB_REF#refs/tags/}
+        run: echo "VERSION=${GITHUB_REF#refs/tags/}" >> "$GITHUB_OUTPUT"
       - name: Build & create dist/artifact
         run: |
           yarn install --frozen-lockfile
@@ -42,6 +46,55 @@ jobs:
           rsync -rc --chmod=Dg+w,Fg+w --rsync-path="umask 002 && rsync" --exclude-from="$GITHUB_WORKSPACE/.distignore" -e "ssh -i $HOME/.ssh/key -o StrictHostKeyChecking=no -p $SSH_PORT" "$GITHUB_WORKSPACE/" $SSH_USERNAME@$SSH_HOST:$SSH_PATH
       - name: Generate file checksums
         uses: Codeinwp/action-release-checksums@main
+      # The build exports these; the jobs below run on fresh runners.
+      - name: Read the release details
+        id: release
+        run: |
+          echo "build_name=$BUILD_NAME" >> "$GITHUB_OUTPUT"
+          echo "build_version=$BUILD_VERSION" >> "$GITHUB_OUTPUT"
+      - name: Upload release files for the catalog publisher
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: release-files
+          path: artifact
+          if-no-files-found: error
+          retention-days: 7
+      - name: WordPress Theme Deploy
+        uses: Codeinwp/action-wordpress-theme-deploy@primary
+        env:
+          SVN_PASSWORD: ${{ secrets.SVN_THEMEISLE_PASSWORD }}
+          SVN_USERNAME: ${{ secrets.SVN_THEMEISLE_USERNAME }}
+
+  # Publishes the release to the signed catalog and verifies it through the
+  # public catalog API (Codeinwp/themeisle#2107).
+  publish:
+    name: Publish to the release catalog
+    needs: deploy
+    permissions:
+      id-token: write
+      contents: read
+    uses: Codeinwp/action-store-release/.github/workflows/publish-release.yml@c9321bfb9a15fb10cb7f0db3468c75f908c25e67 # main 2026-11-24, sends the publisher OIDC token
+    with:
+      product: neve
+      type: theme
+      version: ${{ needs.deploy.outputs.build_version }}
+      artifact-name: release-files
+
+  # Uploads to S3 only after the catalog holds the release: the legacy
+  # ingest then finds the signed record with the same bytes and adds nothing.
+  upload:
+    name: Upload to S3
+    needs: [deploy, publish]
+    runs-on: ubuntu-latest
+    env:
+      BUILD_NAME: ${{ needs.deploy.outputs.build_name }}
+      BUILD_VERSION: ${{ needs.deploy.outputs.build_version }}
+    steps:
+      - name: Download the released files
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: release-files
+          path: artifact
       - name: Upload Latest Version to S3
         uses: jakejarvis/s3-sync-action@master
         with:
@@ -64,16 +117,21 @@ jobs:
           AWS_REGION: "us-west-1" # optional: defaults to us-east-1
           SOURCE_DIR: "artifact" # optional: defaults to entire repository
           DEST_DIR: ${{ secrets.AWS_PRODUCTS_FOLDER }}/$BUILD_NAME/$BUILD_VERSION
+
+  # The store offers a version only once the catalog holds it: sites with
+  # signed updates verify every offered version against the catalog, so an
+  # earlier offer fails their updates. A failed publish leaves the store on
+  # the previous version until the release is rerun.
+  store:
+    name: Send update to the store
+    needs: [deploy, upload]
+    runs-on: ubuntu-latest
+    steps:
       - name: Send update to the store
         env:
           PRODUCT_ID: ${{ secrets.THEMEISLE_ID }}
           AUTH_TOKEN: ${{ secrets.THEMEISLE_AUTH }}
           STORE_URL: ${{ secrets.THEMEISLE_STORE_URL }}
           GITHUB_TOKEN: ${{ secrets.BOT_TOKEN }}
-          BUILD_VERSION: ${{ steps.get_version.outputs.VERSION }}
+          BUILD_VERSION: ${{ needs.deploy.outputs.tag }}
         uses: Codeinwp/action-store-release@main
-      - name: WordPress Theme Deploy
-        uses: Codeinwp/action-wordpress-theme-deploy@primary
-        env:
-          SVN_PASSWORD: ${{ secrets.SVN_THEMEISLE_PASSWORD }}
-          SVN_USERNAME: ${{ secrets.SVN_THEMEISLE_USERNAME }}
