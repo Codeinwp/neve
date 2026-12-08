@@ -47,6 +47,12 @@ const activeTPC =
 	plugins['templates-patterns-collection'] &&
 	plugins['templates-patterns-collection'].cta === 'deactivate';
 
+/** @typedef {{ identity: boolean[], content: boolean[], performance: boolean[] }} LaunchProgressState */
+
+// Keep an in-flight save shared across tab unmounts.
+/** @type {{ progress: LaunchProgressState, promise: Promise<LaunchProgressState> } | null} */
+let pendingProgressSave = null;
+
 const LaunchProgress = () => {
 	// Get checks from neveDash
 	const checks = neveDash.launchProgress || {};
@@ -76,26 +82,73 @@ const LaunchProgress = () => {
 		),
 	});
 
-	// Save progress whenever it changes
-	useEffect(() => {
-		const timeoutId = setTimeout(() => {
-			// Update neveDash object to keep it in sync
-			if (neveDash.launchProgress) {
-				neveDash.launchProgress.savedProgress = stepsState;
-			}
+	const [saveRequest, setSaveRequest] = useState(pendingProgressSave);
+	const [failedProgress, setFailedProgress] = useState(null);
 
-			apiFetch({
+	/** @param {LaunchProgressState} progress Progress to persist. */
+	const saveProgress = (progress) => {
+		if (pendingProgressSave) {
+			return;
+		}
+
+		const request = {
+			progress,
+			promise: apiFetch({
 				path: '/nv/v1/dashboard/launch-progress',
 				method: 'POST',
-				data: { progress: stepsState },
-			}).catch((error) => {
-				// eslint-disable-next-line no-console
-				console.error('Failed to save progress:', error);
-			});
-		}, 500); // Debounce for 500ms
+				data: { progress },
+			})
+				.then((response) => {
+					if (response?.success !== true) {
+						throw new Error('Progress was not saved');
+					}
+					if (neveDash.launchProgress) {
+						neveDash.launchProgress.savedProgress = progress;
+					}
+					return progress;
+				})
+				.finally(() => {
+					pendingProgressSave = null;
+				}),
+		};
+		pendingProgressSave = request;
+		setStepsState(progress);
+		setFailedProgress(null);
+		setSaveRequest(request);
+	};
 
-		return () => clearTimeout(timeoutId);
-	}, [stepsState]);
+	useEffect(() => {
+		if (!saveRequest) {
+			return;
+		}
+
+		let active = true;
+		saveRequest.promise
+			.then(
+				(progress) => {
+					if (active) {
+						setStepsState(progress);
+					}
+				},
+				() => {
+					if (active) {
+						setFailedProgress(saveRequest.progress);
+					}
+				}
+			)
+			.finally(() => {
+				if (active) {
+					setSaveRequest(null);
+				}
+			});
+		return () => {
+			active = false;
+		};
+	}, [saveRequest]);
+
+	const updateProgress = (update) => {
+		saveProgress(update(stepsState));
+	};
 
 	// Calculate total steps and completed steps
 	const allCompleted = [
@@ -116,6 +169,22 @@ const LaunchProgress = () => {
 
 	return (
 		<TransitionWrapper className="grid gap-6">
+			{failedProgress && (
+				<div role="alert" className="flex items-center gap-3">
+					<p>
+						{__(
+							'Unable to save progress. Please try again.',
+							'neve'
+						)}
+					</p>
+					<Button
+						isSecondary
+						onClick={() => saveProgress(failedProgress)}
+					>
+						{__('Retry', 'neve')}
+					</Button>
+				</div>
+			)}
 			{/* Skip Setup Banner */}
 			<div className="bg-gradient-to-r from-yellow-50 to-orange-50 border-l-4 border-yellow-400 p-5 rounded-lg shadow-sm">
 				<div className="flex items-center justify-between gap-6">
@@ -238,7 +307,8 @@ const LaunchProgress = () => {
 				steps={identitySteps}
 				sectionKey="identity"
 				stepsState={stepsState.identity}
-				setStepsState={setStepsState}
+				setStepsState={updateProgress}
+				disabled={!!saveRequest}
 				startIndex={1}
 			/>
 
@@ -247,7 +317,8 @@ const LaunchProgress = () => {
 				steps={contentSteps}
 				sectionKey="content"
 				stepsState={stepsState.content}
-				setStepsState={setStepsState}
+				setStepsState={updateProgress}
+				disabled={!!saveRequest}
 				startIndex={5}
 			/>
 
@@ -256,7 +327,8 @@ const LaunchProgress = () => {
 				steps={performanceSteps}
 				sectionKey="performance"
 				stepsState={stepsState.performance}
-				setStepsState={setStepsState}
+				setStepsState={updateProgress}
+				disabled={!!saveRequest}
 				startIndex={9}
 			/>
 		</TransitionWrapper>
@@ -270,6 +342,7 @@ const StepSection = ({
 	stepsState,
 	setStepsState,
 	startIndex = 1,
+	disabled,
 }) => {
 	const stepsCount = steps.length;
 
@@ -285,6 +358,7 @@ const StepSection = ({
 				{steps.map((step, index) => (
 					<StepItem
 						key={index}
+						disabled={disabled}
 						step={step}
 						index={startIndex + index}
 						isCompleted={stepsState[index]}
@@ -304,12 +378,15 @@ const StepSection = ({
 	);
 };
 
-const StepItem = ({ step, index, isCompleted, onToggle }) => {
+const StepItem = ({ step, index, isCompleted, onToggle, disabled }) => {
 	const checkboxClasses = cn(
-		'size-6 rounded border-2 flex items-center justify-center cursor-pointer transition-all shrink-0',
+		'size-6 rounded border-2 flex items-center justify-center transition-all shrink-0',
 		{
 			'bg-blue-600 border-blue-600': isCompleted,
-			'bg-white border-gray-300 hover:border-gray-400': !isCompleted,
+			'bg-white border-gray-300': !isCompleted,
+			'hover:border-gray-400': !isCompleted && !disabled,
+			'cursor-pointer': !disabled,
+			'cursor-not-allowed': disabled,
 		}
 	);
 
@@ -354,10 +431,17 @@ const StepItem = ({ step, index, isCompleted, onToggle }) => {
 
 	return (
 		<div
-			className="flex items-center gap-4 p-4 bg-gray-50 rounded-lg hover:bg-gray-100 transition-colors cursor-pointer"
+			className={cn(
+				'flex items-center gap-4 p-4 bg-gray-50 rounded-lg transition-colors',
+				{
+					'hover:bg-gray-100 cursor-pointer': !disabled,
+					'cursor-not-allowed opacity-50': disabled,
+				}
+			)}
 			onClick={handleRowClick}
 			onKeyDown={handleRowKeyDown}
 			role="button"
+			aria-disabled={disabled}
 			tabIndex={0}
 		>
 			<div
@@ -366,6 +450,7 @@ const StepItem = ({ step, index, isCompleted, onToggle }) => {
 				onKeyDown={handleKeyDown}
 				role="checkbox"
 				aria-checked={isCompleted}
+				aria-disabled={disabled}
 				tabIndex={0}
 			>
 				{isCompleted && (
@@ -395,6 +480,7 @@ const StepItem = ({ step, index, isCompleted, onToggle }) => {
 				}
 				className="shrink-0 inline-flex items-center gap-1.5"
 				onClick={handleButtonClick}
+				disabled={disabled}
 			>
 				{__('Set Up', 'neve')}
 				<LucideExternalLink size={16} />
