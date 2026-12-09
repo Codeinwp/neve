@@ -107,7 +107,7 @@ function neve_sanitize_palette_colors( $colors ) {
  * Normalize a global palette from the Customizer or stored theme mods.
  *
  * @param mixed $value Submitted or stored palette structure.
- * @return array{activePalette: int|string, palettes: array<int|string, array{name: string, colors: array<string, string>}>}
+ * @return array{activePalette: int|string, palettes: array<int|string, array{name: string, colors: array<string, string>, allowDeletion?: mixed}>}
  */
 function neve_sanitize_global_colors( $value ): array {
 	$default = neve_get_global_colors_default();
@@ -143,6 +143,37 @@ function neve_sanitize_global_colors( $value ): array {
 	$value['activePalette'] = $active;
 	$value['palettes']      = $palettes;
 	return $value;
+}
+
+/**
+ * Keep the custom global colors that have a CSS-safe slug, a valid color and a text label.
+ *
+ * @param mixed $value Submitted or stored custom colors.
+ * @return array<string, array{label: string, val: string}>
+ */
+function neve_sanitize_global_custom_colors( $value ): array {
+	if ( ! is_array( $value ) ) {
+		return [];
+	}
+	// `flag` only triggers the Customizer change on deep edits.
+	unset( $value['flag'] );
+
+	$clean = [];
+	foreach ( array_slice( $value, 0, \Neve\Customizer\Options\Colors_Background::CUSTOM_COLOR_LIMIT ) as $slug => $options ) {
+		if ( ! is_array( $options ) || ! isset( $options['label'] ) || ! is_string( $options['label'] ) ) {
+			continue;
+		}
+		$color = neve_sanitize_colors( $options['val'] ?? '' );
+		if ( '' === $color || sanitize_key( (string) $slug ) !== $slug ) {
+			continue;
+		}
+		$clean[ $slug ] = [
+			'label' => substr( sanitize_text_field( $options['label'] ), 0, \Neve\Customizer\Options\Colors_Background::CUSTOM_COLOR_LABEL_MAX_LENGTH ),
+			'val'   => $color,
+		];
+	}
+
+	return $clean;
 }
 
 /**

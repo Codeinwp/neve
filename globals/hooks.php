@@ -6,6 +6,7 @@
  */
 
 add_filter( 'theme_mod_neve_global_colors', 'neve_sanitize_global_colors' );
+add_filter( 'theme_mod_neve_global_custom_colors', 'neve_sanitize_global_custom_colors' );
 
 /* Header ( Navigation ) area */
 /**
