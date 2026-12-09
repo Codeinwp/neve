@@ -104,6 +104,48 @@ function neve_sanitize_palette_colors( $colors ) {
 }
 
 /**
+ * Normalize a global palette from the Customizer or stored theme mods.
+ *
+ * @param mixed $value Submitted or stored palette structure.
+ * @return array{activePalette: int|string, palettes: array<int|string, array{name: string, colors: array<string, string>}>}
+ */
+function neve_sanitize_global_colors( $value ): array {
+	$default = neve_get_global_colors_default();
+	if ( is_string( $value ) ) {
+		$value = json_decode( $value, true );
+	}
+	if ( ! is_array( $value ) || ! isset( $value['palettes'] ) || ! is_array( $value['palettes'] ) ) {
+		return $default;
+	}
+
+	// The palette switch always reads both built-in palettes.
+	$palettes = $default['palettes'];
+	foreach ( $value['palettes'] as $slug => $palette ) {
+		if ( ! is_array( $palette ) || ! isset( $palette['colors'] ) || ! is_array( $palette['colors'] ) ) {
+			continue;
+		}
+		foreach ( $palette['colors'] as $key => $color ) {
+			if ( sanitize_key( (string) $key ) !== $key ) {
+				unset( $palette['colors'][ $key ] );
+				continue;
+			}
+			$palette['colors'][ $key ] = neve_sanitize_colors( $color );
+		}
+		$palette['name']   = isset( $palette['name'] ) && is_string( $palette['name'] ) ? $palette['name'] : (string) $slug;
+		$palettes[ $slug ] = $palette;
+	}
+
+	$active = $value['activePalette'] ?? null;
+	if ( ( ! is_string( $active ) && ! is_int( $active ) ) || ! isset( $palettes[ $active ] ) ) {
+		$active = $default['activePalette'];
+	}
+	unset( $value['flag'] );
+	$value['activePalette'] = $active;
+	$value['palettes']      = $palettes;
+	return $value;
+}
+
+/**
  * Check whether a value is a single rgb(), rgba(), hsl() or hsla() color.
  *
  * @param string $value Value to check.
