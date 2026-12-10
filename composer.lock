@@ -8,16 +8,16 @@
     "packages": [
         {
             "name": "codeinwp/themeisle-sdk",
-            "version": "3.3.74",
+            "version": "3.3.76",
             "source": {
                 "type": "git",
                 "url": "https://github.com/Codeinwp/themeisle-sdk.git",
-                "reference": "3131818293a5c08105d443fa7c476cfe339b0299"
+                "reference": "b80276205690d54a1bd83ebe47bd3bde5921591e"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/Codeinwp/themeisle-sdk/zipball/3131818293a5c08105d443fa7c476cfe339b0299",
-                "reference": "3131818293a5c08105d443fa7c476cfe339b0299",
+                "url": "https://api.github.com/repos/Codeinwp/themeisle-sdk/zipball/b80276205690d54a1bd83ebe47bd3bde5921591e",
+                "reference": "b80276205690d54a1bd83ebe47bd3bde5921591e",
                 "shasum": ""
             },
             "require-dev": {
@@ -43,9 +43,9 @@
             ],
             "support": {
                 "issues": "https://github.com/Codeinwp/themeisle-sdk/issues",
-                "source": "https://github.com/Codeinwp/themeisle-sdk/tree/v3.3.74"
+                "source": "https://github.com/Codeinwp/themeisle-sdk/tree/v3.3.76"
             },
-            "time": "2026-11-27T08:23:44+00:00"
+            "time": "2026-12-10T10:55:23+00:00"
         },
         {
             "name": "wptt/webfont-loader",
