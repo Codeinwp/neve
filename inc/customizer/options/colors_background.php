@@ -134,68 +134,20 @@ class Colors_Background extends Base_Customizer {
 	/**
 	 * Sanitize Global Colors Setting
 	 *
-	 * @param array $value recieved value.
-	 * @return array
+	 * @param mixed $value Submitted palette structure.
+	 * @return array{activePalette: int|string, palettes: array<int|string, array{name: string, colors: array<string, string>, allowDeletion?: mixed}>}
 	 */
 	public function sanitize_global_colors( $value ) {
-		// `flag` key is used to trigger setting change on deep state changes inside the palettes.
-		if ( isset( $value['flag'] ) ) {
-			unset( $value['flag'] );
-		}
-
-		$default = neve_get_global_colors_default();
-		if ( ! isset( $value['activePalette'] ) || ! isset( $value['palettes'] ) ) {
-			return $default;
-		}
-
-		foreach ( $value['palettes'] as $slug => $args ) {
-			foreach ( $args['colors'] as $key => $color_val ) {
-				// Keys become CSS custom property names.
-				if ( sanitize_key( $key ) !== $key ) {
-					unset( $value['palettes'][ $slug ]['colors'][ $key ] );
-					continue;
-				}
-				$value['palettes'][ $slug ]['colors'][ $key ] = neve_sanitize_colors( $color_val );
-			}
-		}
-
-		return $value;
+		return neve_sanitize_global_colors( $value );
 	}
 
 	/**
 	 * Sanitize Global Custom Colors Setting
 	 *
-	 * @param array $value recieved value.
-	 * @return array
+	 * @param mixed $value Submitted custom colors.
+	 * @return array<string, array{label: string, val: string}>
 	 */
 	public function sanitize_global_custom_colors( $value ) {
-		// `flag` key is used to trigger setting change on deep state changes inside the palettes.
-		if ( isset( $value['flag'] ) ) {
-			unset( $value['flag'] );
-		}
-
-		if ( count( $value ) > self::CUSTOM_COLOR_LIMIT ) {
-			$value = array_slice( $value, 0, self::CUSTOM_COLOR_LIMIT );
-		}
-
-		foreach ( $value as $slug => $options ) {
-			$color = neve_sanitize_colors( $options['val'] );
-
-			if ( ! $color || sanitize_key( $slug ) !== $slug ) {
-				unset( $value[ $slug ] );
-				continue;
-			}
-
-			$label = sanitize_text_field( $options['label'] );
-
-			if ( strlen( $label ) > self::CUSTOM_COLOR_LABEL_MAX_LENGTH ) {
-				$label = substr( $label, 0, self::CUSTOM_COLOR_LABEL_MAX_LENGTH );
-			}
-
-			$value[ $slug ]['label'] = $label;
-			$value[ $slug ]['val']   = $color;
-		}
-
-		return $value;
+		return neve_sanitize_global_custom_colors( $value );
 	}
 }
