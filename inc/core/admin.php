@@ -1127,7 +1127,7 @@ class Admin {
 		}
 
 		if ( 'neve_global_custom_colors' === $key ) {
-			return is_array( $value ) ? ( new Colors_Background() )->sanitize_global_custom_colors( $value ) : array();
+			return neve_sanitize_global_custom_colors( $value );
 		}
 
 		return $value;
