@@ -1,3 +1,11 @@
+##### [Version 4.2.21](https://github.com/Codeinwp/neve/compare/v4.2.20...v4.2.21) (2026-12-11)
+
+- Fixed issue where License deactivation error leaves Deactivate disabled
+- Fixed blog and archive cards ignoring bottom-only content padding.
+- Fixed Deactivate staying disabled after a failed license deactivation.
+- Fixed broken color palettes crashing Customizer saves and site styles.
+- Updated dependencies
+
 ##### [Version 4.2.20](https://github.com/Codeinwp/neve/compare/v4.2.19...v4.2.20) (2026-11-26)
 
 - Fixed incomplete border colors falling back to the default color
