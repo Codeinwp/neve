@@ -214,7 +214,7 @@ class PaletteSwitch extends Abstract_Component {
 		}
 
 		$palette_dark = $defined_palettes[ $default_dark ];
-		if ( isset( $defined_palettes[ $active_dark ] ) ) {
+		if ( ( is_string( $active_dark ) || is_int( $active_dark ) ) && isset( $defined_palettes[ $active_dark ] ) ) {
 			$palette_dark = $defined_palettes[ $active_dark ];
 		}
 
