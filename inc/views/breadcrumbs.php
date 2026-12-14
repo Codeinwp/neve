@@ -8,7 +8,6 @@
 namespace Neve\Views;
 
 use RankMath\Helpers\Api;
-use WPSEO_Options;
 
 
 /**
@@ -69,7 +68,13 @@ class Breadcrumbs extends Base_View {
 
 		// Yoast breadcrumbs
 		if ( function_exists( 'yoast_breadcrumb' ) ) {
-			return WPSEO_Options::get( 'breadcrumbs-enable', false ) === true;
+			$get_option = 'WPSEO_Options::get';
+			if ( is_callable( $get_option ) ) {
+				return $get_option( 'breadcrumbs-enable', false ) === true;
+			}
+
+			$options = get_option( 'wpseo_internallinks', array() );
+			return isset( $options['breadcrumbs-enable'] ) && $options['breadcrumbs-enable'] === true;
 		}
 
 		// SEOPress breadcrumbs
@@ -119,8 +124,9 @@ class Breadcrumbs extends Base_View {
 		// Yoast breadcrumbs
 		$yoast_breadcrumbs_enabled = true;
 		if ( function_exists( 'yoast_breadcrumb' ) ) {
-			if ( $check && class_exists( 'WPSEO_Options' ) && method_exists( 'WPSEO_Options', 'get' ) ) {
-				$yoast_breadcrumbs_enabled = WPSEO_Options::get( 'breadcrumbs-enable', false );
+			$get_option = 'WPSEO_Options::get';
+			if ( $check && is_callable( $get_option ) ) {
+				$yoast_breadcrumbs_enabled = $get_option( 'breadcrumbs-enable', false );
 			}
 			if ( $yoast_breadcrumbs_enabled ) {
 				yoast_breadcrumb( '<' . esc_html( $html_tag ) . ' class="nv--yoast-breadcrumb neve-breadcrumbs-wrapper">', '</' . esc_html( $html_tag ) . '>' );
