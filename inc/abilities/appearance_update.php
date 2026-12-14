@@ -594,8 +594,15 @@ class Appearance_Update extends Abstract_Ability {
 		}
 
 		if ( isset( $identity['display_site_title'] ) ) {
-			set_theme_mod( 'logo_display', $identity['display_site_title'] ? 'logoTitle' : 'logo' );
-			$updated[] = 'logo_display';
+			$show_title = $identity['display_site_title'];
+			set_theme_mod( 'logo_show_title', $show_title ? 1 : 0 );
+			$updated[] = 'logo_show_title';
+
+			$display = get_theme_mod( 'logo_display', 'default' );
+			if ( 'logo' === $display || ( $show_title && 'default' === $display ) ) {
+				set_theme_mod( 'logo_display', $show_title ? 'logoTitle' : 'default' );
+				$updated[] = 'logo_display';
+			}
 		}
 
 		if ( isset( $identity['display_tagline'] ) ) {
