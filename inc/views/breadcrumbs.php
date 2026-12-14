@@ -68,13 +68,7 @@ class Breadcrumbs extends Base_View {
 
 		// Yoast breadcrumbs
 		if ( function_exists( 'yoast_breadcrumb' ) ) {
-			$get_option = 'WPSEO_Options::get';
-			if ( is_callable( $get_option ) ) {
-				return $get_option( 'breadcrumbs-enable', false ) === true;
-			}
-
-			$options = get_option( 'wpseo_internallinks', array() );
-			return isset( $options['breadcrumbs-enable'] ) && $options['breadcrumbs-enable'] === true;
+			return self::get_yoast_breadcrumbs_enabled() === true;
 		}
 
 		// SEOPress breadcrumbs
@@ -92,6 +86,21 @@ class Breadcrumbs extends Base_View {
 		}
 
 		return false;
+	}
+
+	/**
+	 * Read the setting through the installed Yoast options API.
+	 *
+	 * @return mixed Modern getter value, or a boolean for legacy options.
+	 */
+	private static function get_yoast_breadcrumbs_enabled() {
+		$get_option = 'WPSEO_Options::get';
+		if ( is_callable( $get_option ) ) {
+			return $get_option( 'breadcrumbs-enable', false );
+		}
+
+		$options = get_option( 'wpseo_internallinks', array() );
+		return isset( $options['breadcrumbs-enable'] ) && $options['breadcrumbs-enable'] === true;
 	}
 
 	/**
@@ -124,9 +133,8 @@ class Breadcrumbs extends Base_View {
 		// Yoast breadcrumbs
 		$yoast_breadcrumbs_enabled = true;
 		if ( function_exists( 'yoast_breadcrumb' ) ) {
-			$get_option = 'WPSEO_Options::get';
-			if ( $check && is_callable( $get_option ) ) {
-				$yoast_breadcrumbs_enabled = $get_option( 'breadcrumbs-enable', false );
+			if ( $check ) {
+				$yoast_breadcrumbs_enabled = self::get_yoast_breadcrumbs_enabled();
 			}
 			if ( $yoast_breadcrumbs_enabled ) {
 				yoast_breadcrumb( '<' . esc_html( $html_tag ) . ' class="nv--yoast-breadcrumb neve-breadcrumbs-wrapper">', '</' . esc_html( $html_tag ) . '>' );

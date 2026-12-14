@@ -72,16 +72,23 @@ class TestNeveBreadcrumbs extends WP_UnitTestCase {
 		class_alias( TestNeveModernYoastOptions::class, 'WPSEO_Options' );
 		TestNeveModernYoastOptions::$enabled = $enabled;
 
-		ob_start();
-		try {
-			$result = \Neve\Views\Breadcrumbs::maybe_render_seo_breadcrumbs( 'small', true );
-			$output = ob_get_contents();
-		} finally {
-			ob_end_clean();
+		$this->assert_checked_breadcrumbs( $enabled );
+	}
+
+	/**
+	 * Disabled legacy settings must allow the WooCommerce fallback.
+	 *
+	 * @dataProvider disabled_legacy_options
+	 * @param array{breadcrumbs-enable?: bool|null}|false $options Stored legacy options.
+	 * @param bool                                       $enabled Expected breadcrumb visibility.
+	 */
+	public function test_checked_renderer_honors_disabled_legacy_setting( $options, bool $enabled ): void {
+		class_alias( TestNeveLegacyYoastOptions::class, 'WPSEO_Options' );
+		if ( false !== $options ) {
+			update_option( 'wpseo_internallinks', $options );
 		}
 
-		$this->assertSame( $enabled, $result );
-		$this->assertSame( $enabled, false !== strpos( $output, 'Yoast breadcrumb' ) );
+		$this->assert_checked_breadcrumbs( $enabled );
 	}
 
 	/**
@@ -103,6 +110,7 @@ class TestNeveBreadcrumbs extends WP_UnitTestCase {
 	public function test_visibility_filter_suppresses_legacy_breadcrumbs(): void {
 		class_alias( TestNeveLegacyYoastOptions::class, 'WPSEO_Options' );
 		update_option( 'wpseo_internallinks', array( 'breadcrumbs-enable' => true ) );
+		$this->assertStringContainsString( 'Yoast breadcrumb', $this->render_page_header() );
 		add_filter( 'neve_show_breadcrumbs', '__return_false' );
 
 		$this->assertStringNotContainsString( 'Yoast breadcrumb', $this->render_page_header() );
@@ -146,6 +154,31 @@ class TestNeveBreadcrumbs extends WP_UnitTestCase {
 	 */
 	public static function enabled_values(): array {
 		return array( 'enabled' => array( true ), 'disabled' => array( false ) );
+	}
+
+	/**
+	 * @return array<string, array{0: array{breadcrumbs-enable?: bool|null}|false, 1: bool}>
+	 */
+	public static function disabled_legacy_options(): array {
+		return array_filter( self::legacy_options(), static function ( array $case ): bool {
+			return false === $case[1];
+		} );
+	}
+
+	/**
+	 * @param bool $enabled Expected renderer result and output visibility.
+	 */
+	private function assert_checked_breadcrumbs( bool $enabled ): void {
+		ob_start();
+		try {
+			$result = \Neve\Views\Breadcrumbs::maybe_render_seo_breadcrumbs( 'small', true );
+			$output = ob_get_contents();
+		} finally {
+			ob_end_clean();
+		}
+
+		$this->assertSame( $enabled, $result );
+		$this->assertSame( $enabled, false !== strpos( $output, 'Yoast breadcrumb' ) );
 	}
 
 	/**
