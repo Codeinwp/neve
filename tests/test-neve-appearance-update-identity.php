@@ -78,14 +78,7 @@ class TestNeveAppearanceUpdateIdentity extends WP_UnitTestCase {
 		$this->assertIsArray( $result );
 		$this->assertSame( array(), $result['warnings'] );
 
-		$component = Main::get_instance()->get_builder( 'header' )->get_component( Logo::COMPONENT_ID );
-		$this->assertInstanceOf( Logo::class, $component );
-		Abstract_Builder::$current_builder     = 'header';
-		Abstract_Builder::$current_component   = null;
-		Abstract_Component::$current_component = Logo::COMPONENT_ID;
-		ob_start();
-		Main::get_instance()->load( 'components/component-logo' );
-		$output = ob_get_clean();
+		$output = $this->render_logo();
 
 		$this->assertSame( $has_image, strpos( $output, 'identity-logo.png' ) !== false, 'Logo image visibility changed.' );
 		$this->assertSame( $show_title, strpos( $output, 'class="site-title"' ) !== false, 'Site title visibility does not match the request.' );
@@ -111,6 +104,61 @@ class TestNeveAppearanceUpdateIdentity extends WP_UnitTestCase {
 		$this->assertSame( array( 'logo_show_tagline' ), $result['updated'] );
 		$this->assertSame( $show_title ? 1 : 0, get_theme_mod( 'logo_show_title' ) );
 		$this->assertSame( $expected_display, get_theme_mod( 'logo_display', 'default' ) );
+	}
+
+	/**
+	 * Old title-hiding settings render correctly without another ability call.
+	 *
+	 * @dataProvider stored_logo_cases
+	 * @param bool $has_image    Whether a logo image is configured.
+	 * @param bool $disable_link Whether the brand link is disabled.
+	 */
+	public function test_stored_logo_mode_hides_title_without_ability_call( bool $has_image, bool $disable_link ): void {
+		$logo_id = $has_image ? self::factory()->attachment->create_object( 'stored-logo.png', 0, array( 'post_mime_type' => 'image/png' ) ) : 0;
+		set_theme_mod( 'custom_logo', $logo_id );
+		set_theme_mod( 'logo_logo', wp_json_encode( array( 'light' => $logo_id, 'dark' => $logo_id, 'same' => true ) ) );
+		set_theme_mod( 'logo_display', 'logo' );
+		set_theme_mod( 'logo_show_title', 1 );
+		set_theme_mod( 'logo_disable_link', $disable_link );
+
+		$output = $this->render_logo();
+
+		$this->assertSame( $has_image, strpos( $output, 'stored-logo.png' ) !== false );
+		$this->assertStringNotContainsString( 'class="site-title"', $output );
+		$this->assertStringContainsString( ' aria-label="' . esc_attr( trim( get_bloginfo( 'name' ) . ' ' . get_bloginfo( 'description' ) ) ) . '"', $output );
+		$this->assertStringContainsString( $disable_link ? '<span class="brand"' : '<a class="brand"', $output );
+		$this->assertSame( 'logo', get_theme_mod( 'logo_display' ) );
+		$this->assertSame( 1, get_theme_mod( 'logo_show_title' ) );
+	}
+
+	/**
+	 * Stored title-hiding mode with linked and unlinked brands.
+	 *
+	 * @return array<string, array{0: bool, 1: bool}>
+	 */
+	public static function stored_logo_cases(): array {
+		return array(
+			'image-link'     => array( true, false ),
+			'image-no-link'  => array( true, true ),
+			'text-link'      => array( false, false ),
+			'text-no-link'   => array( false, true ),
+		);
+	}
+
+	/**
+	 * Render the registered main header logo.
+	 *
+	 * @return string
+	 */
+	private function render_logo(): string {
+		$component = Main::get_instance()->get_builder( 'header' )->get_component( Logo::COMPONENT_ID );
+		$this->assertInstanceOf( Logo::class, $component );
+		Abstract_Builder::$current_builder     = 'header';
+		Abstract_Builder::$current_component   = null;
+		Abstract_Component::$current_component = Logo::COMPONENT_ID;
+		ob_start();
+		Main::get_instance()->load( 'components/component-logo' );
+		return ob_get_clean();
 	}
 
 	/**
