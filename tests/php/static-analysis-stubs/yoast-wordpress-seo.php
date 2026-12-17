@@ -8,13 +8,7 @@
  */
 function yoast_breadcrumb( $before = '', $after = '', $display = true ) {}
 
-class WPSEO_Options {
-    /**
-     * Get single field option
-     *
-     * @param  string $key
-     * @param  mixed $default
-     * @return mixed|null
-     */
-    public static function get( $key, $default = null ) {}
-}
+/**
+ * Yoast versions expose different option APIs; callers must check availability.
+ */
+class WPSEO_Options {}

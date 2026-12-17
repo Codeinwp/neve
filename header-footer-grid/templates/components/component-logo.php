@@ -29,6 +29,11 @@ $display_order = component_setting( Logo::DISPLAY, 'default' );
 $main_logo     = get_theme_mod( 'custom_logo' );
 $custom_logo   = component_setting( Logo::CUSTOM_LOGO, $main_logo );
 
+if ( 'logo' === $display_order ) {
+	$display_order = 'default';
+	$show_name     = false;
+}
+
 $active_logo      = $_id === 'logo' ? $main_logo : $custom_logo;
 $conditional_logo = Logo::decode_logo_json( component_setting( Logo::LOGO, Logo::sanitize_logo_json( $active_logo ) ) );
 $custom_logo_id   = isset( $conditional_logo['light'] ) ? $conditional_logo['light'] : $active_logo;
