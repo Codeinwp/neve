@@ -260,6 +260,36 @@ abstract class Abstract_Ability {
 	}
 
 	/**
+	 * Sanitize a builder component setting the way its Customizer setting does, with the abilities' stricter color and button checks.
+	 *
+	 * @param callable $callback       The setting's sanitize callback.
+	 * @param mixed    $value          Incoming value.
+	 * @param bool     $printed_as_css Whether the value reaches CSS, so it may not close a declaration.
+	 * @return mixed The sanitized value, or null when it is refused.
+	 */
+	public function sanitize_component_value( $callback, $value, $printed_as_css ) {
+		if ( 'neve_sanitize_colors' === $callback ) {
+			return $this->sanitize_color_input( $value );
+		}
+
+		if ( 'neve_sanitize_button_appearance' === $callback ) {
+			$value = $this->sanitize_button_appearance_input( $value );
+		} else {
+			try {
+				$value = call_user_func( $callback, $value );
+			} catch ( \Throwable $e ) {
+				return null;
+			}
+		}
+
+		if ( null === $value || is_wp_error( $value ) ) {
+			return null;
+		}
+
+		return $printed_as_css && $this->closes_css_declaration( $value ) ? null : $value;
+	}
+
+	/**
 	 * Whether a value, or any value nested in it or in its JSON, could close a CSS declaration.
 	 *
 	 * @param mixed $value Incoming value.
