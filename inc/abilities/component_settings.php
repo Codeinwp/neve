@@ -120,7 +120,7 @@ class Component_Settings {
 
 				$out[ $companion_key ] = array(
 					'id'       => $companion_id,
-					'label'    => $out[ $key ]['label'] . ': ' . __( 'Custom SVG', 'neve' ),
+					'label'    => $out[ $key ]['label'] . ': Custom SVG',
 					'tab'      => $out[ $key ]['tab'],
 					'kind'     => self::kind( $companion ),
 					'json'     => false,

@@ -182,8 +182,7 @@ abstract class Abstract_Ability {
 		return $this->error(
 			$code,
 			sprintf(
-				/* translators: %s: input field name */
-				__( 'Invalid value for "%s".', 'neve' ),
+				'Invalid value for "%s".',
 				$field
 			)
 		);
@@ -203,7 +202,7 @@ abstract class Abstract_Ability {
 
 		return new WP_Error(
 			'neve_ability_pro_required',
-			sprintf( '%1$s %2$s: %3$s', $message, __( 'Upgrade', 'neve' ), $upgrade_url ),
+			sprintf( '%1$s %2$s: %3$s', $message, 'Upgrade', $upgrade_url ),
 			array(
 				'status'      => 403,
 				'upgrade_url' => $upgrade_url,
@@ -460,8 +459,7 @@ abstract class Abstract_Ability {
 		if ( ! is_array( $result ) ) {
 			return self::pro_required_error(
 				sprintf(
-					/* translators: %s: input field name */
-					__( 'The "%s" field requires Neve Pro.', 'neve' ),
+					'The "%s" field requires Neve Pro.',
 					$field
 				),
 				$field

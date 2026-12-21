@@ -208,15 +208,15 @@ class Page_Layout_Update extends Abstract_Ability {
 		$post    = $post_id ? get_post( $post_id ) : null;
 
 		if ( ! $post ) {
-			return $this->error( 'post_not_found', __( 'The post does not exist.', 'neve' ), 404 );
+			return $this->error( 'post_not_found', 'The post does not exist.', 404 );
 		}
 
 		if ( ! current_user_can( 'edit_post', $post_id ) ) {
-			return $this->error( 'forbidden', __( 'You do not have permission to perform this action.', 'neve' ), 403 );
+			return $this->error( 'forbidden', 'You do not have permission to perform this action.', 403 );
 		}
 
 		if ( ! in_array( $post->post_type, $this->get_supported_post_types(), true ) ) {
-			return $this->error( 'unsupported_post_type', __( 'Neve page settings are not available for this post type.', 'neve' ) );
+			return $this->error( 'unsupported_post_type', 'Neve page settings are not available for this post type.' );
 		}
 
 		// Meta key => new value; null removes the override.
@@ -257,8 +257,7 @@ class Page_Layout_Update extends Abstract_Ability {
 			// The meta key only exists while the Neve Pro Blog Booster module runs.
 			if ( ! registered_meta_key_exists( 'post', self::READING_TIME_META ) ) {
 				return self::pro_required_error(
-					/* translators: %s: input field name */
-					sprintf( __( 'The "%s" field requires Neve Pro.', 'neve' ), 'reading_time' ),
+					sprintf( 'The "%s" field requires Neve Pro.', 'reading_time' ),
 					'reading_time'
 				);
 			}

@@ -198,8 +198,7 @@ trait Builder_Configure {
 			$value = $this->sanitize_style_mod( $key, map_deep( $style[ $field ], 'sanitize_text_field' ) );
 			if ( null === $value ) {
 				$warnings[] = sprintf(
-					/* translators: %s: input field name */
-					__( 'Invalid value for "%s".', 'neve' ),
+					'Invalid value for "%s".',
 					'row_style.' . $row . '.' . $field
 				);
 				continue;
@@ -260,8 +259,7 @@ trait Builder_Configure {
 			$component = $entry['component'];
 			if ( ! in_array( $component, $valid, true ) ) {
 				$warnings[] = sprintf(
-					/* translators: %s: component id */
-					__( 'Unknown component "%s"; skipped.', 'neve' ),
+					'Unknown component "%s"; skipped.',
 					$component
 				);
 				continue;
@@ -273,8 +271,7 @@ trait Builder_Configure {
 				$key = (string) $key;
 				if ( ! isset( $catalogue[ $key ] ) ) {
 					$warnings[] = sprintf(
-						/* translators: 1: setting key, 2: component id. Keep "header-list-components" untranslated; it is an ability name. */
-						__( 'Unknown setting "%1$s" of component "%2$s"; skipped. header-list-components lists its settings.', 'neve' ),
+						'Unknown setting "%1$s" of component "%2$s"; skipped. header-list-components lists its settings.',
 						$key,
 						$component
 					);
@@ -284,8 +281,7 @@ trait Builder_Configure {
 				$setting = $catalogue[ $key ];
 				if ( '' !== $setting['set_with'] ) {
 					$warnings[] = sprintf(
-						/* translators: 1: setting key, 2: ability name and field */
-						__( '"%1$s" is set with %2$s; skipped.', 'neve' ),
+						'"%1$s" is set with %2$s; skipped.',
 						$key,
 						$setting['set_with']
 					);
@@ -295,8 +291,7 @@ trait Builder_Configure {
 				$prepared = Component_Settings::prepare( $this, $setting, $sent, $values );
 				if ( ! $prepared['ok'] ) {
 					$warnings[] = sprintf(
-						/* translators: %s: input field name */
-						__( 'Invalid value for "%s".', 'neve' ),
+						'Invalid value for "%s".',
 						'components.' . $component . '.' . $key
 					);
 					continue;
@@ -308,8 +303,7 @@ trait Builder_Configure {
 				}
 				if ( $prepared['adjusted'] ) {
 					$warnings[] = sprintf(
-						/* translators: %s: input field name */
-						__( 'The theme changed "%s" when saving it; "components" in the reply holds the saved value.', 'neve' ),
+						'The theme changed "%s" when saving it; "components" in the reply holds the saved value.',
 						'components.' . $component . '.' . $key
 					);
 				}
@@ -318,8 +312,7 @@ trait Builder_Configure {
 
 			if ( ! empty( $settings ) && ! $this->is_placed( $layout, $component ) ) {
 				$warnings[] = sprintf(
-					/* translators: %s: component id. Keep "place" untranslated; it is an input field. */
-					__( 'Component "%s" is not placed, so its settings do not show. Place it with "place".', 'neve' ),
+					'Component "%s" is not placed, so its settings do not show. Place it with "place".',
 					$component
 				);
 			}
