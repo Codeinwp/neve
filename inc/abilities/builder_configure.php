@@ -219,7 +219,7 @@ trait Builder_Configure {
 	protected function components_schema() {
 		return array(
 			'type'        => 'array',
-			'description' => 'Component settings, e.g. a button\'s link and text, custom HTML content, a search placeholder, colors or spacing. header-list-components lists each component\'s setting keys and current values. Only the keys sent change; an object is merged into its current value.',
+			'description' => 'Component settings, e.g. a button\'s link and text, custom HTML content, a search placeholder, colors or spacing. header-list-components lists each component\'s setting keys, and their current values when given that component. Only the keys sent change; an object is merged into its current value and keeps its shape.',
 			'items'       => array(
 				'type'                 => 'object',
 				'required'             => array( 'component', 'settings' ),

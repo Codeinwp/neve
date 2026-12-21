@@ -9,6 +9,7 @@
 use Neve\Abilities\Footer_Configure;
 use Neve\Abilities\Header_Configure;
 use Neve\Abilities\Header_List_Components;
+use HFG\Core\Settings\Manager as SettingsManager;
 use Neve\Core\Settings\Mods;
 
 /**
@@ -174,6 +175,101 @@ class TestNeveComponentSettingsAbility extends WP_UnitTestCase {
 		$stored = json_decode( get_theme_mod( 'logo_max_width' ), true );
 		$this->assertEquals( 200, $stored['desktop'] );
 		$this->assertEquals( 120, $stored['mobile'] );
+	}
+
+	/**
+	 * An object part of another shape than the setting's is refused: the theme's CSS would print an array on every page view.
+	 */
+	public function test_object_parts_of_another_shape_are_refused(): void {
+		$result = $this->configure_header(
+			array(
+				array(
+					'component' => 'button_base',
+					'settings'  => array(
+						'component_padding' => array( 'desktop' => array( 'top' => array( 'x' => 1 ) ) ),
+						'style_setting'     => array( 'borderRadius' => array( 'top' => array( 1 ) ) ),
+					),
+				),
+				array(
+					'component' => 'primary-menu',
+					'settings'  => array(
+						'component_typeface' => array( 'fontSize' => array( 'desktop' => array( 'a' => array() ) ) ),
+					),
+				),
+			)
+		);
+
+		$this->assertFalse( get_theme_mod( 'button_base_component_padding' ) );
+		$this->assertFalse( get_theme_mod( 'button_base_style_setting' ) );
+		$this->assertFalse( get_theme_mod( 'primary-menu_component_typeface' ) );
+		$this->assertSame(
+			array(
+				'Invalid value for "components.button_base.component_padding".',
+				'Invalid value for "components.button_base.style_setting".',
+				'Invalid value for "components.primary-menu.component_typeface".',
+			),
+			$result['warnings']
+		);
+	}
+
+	/**
+	 * A setting whose sanitizer answers WP_Error (as neve_sanitize_background does) or throws is refused, not saved and not fatal.
+	 */
+	public function test_a_setting_whose_sanitizer_fails_is_refused(): void {
+		$registry = array();
+		foreach ( array( 'settings', 'groups', 'tabs' ) as $name ) {
+			$registry[ $name ] = new ReflectionProperty( SettingsManager::class, $name );
+			$registry[ $name ]->setAccessible( true );
+			$registry[ $name ] = array( $registry[ $name ], $registry[ $name ]->getValue() );
+		}
+
+		try {
+			SettingsManager::get_instance()->add(
+				array(
+					'id'                => 'test_background',
+					'group'             => 'button_base',
+					'tab'               => SettingsManager::TAB_STYLE,
+					'sanitize_callback' => 'neve_sanitize_background',
+					'default'           => array( 'type' => 'color' ),
+				)
+			);
+			SettingsManager::get_instance()->add(
+				array(
+					'id'                => 'test_throws',
+					'group'             => 'button_base',
+					'tab'               => SettingsManager::TAB_STYLE,
+					'sanitize_callback' => static function () {
+						throw new RuntimeException( 'Unexpected value.' );
+					},
+				)
+			);
+
+			$result = $this->configure_header(
+				array(
+					array(
+						'component' => 'button_base',
+						'settings'  => array(
+							'test_background' => array( 'type' => 'gradient' ),
+							'test_throws'     => 'x',
+						),
+					),
+				)
+			);
+		} finally {
+			foreach ( $registry as $saved ) {
+				$saved[0]->setValue( null, $saved[1] );
+			}
+		}
+
+		$this->assertFalse( get_theme_mod( 'button_base_test_background' ) );
+		$this->assertFalse( get_theme_mod( 'button_base_test_throws' ) );
+		$this->assertSame(
+			array(
+				'Invalid value for "components.button_base.test_background".',
+				'Invalid value for "components.button_base.test_throws".',
+			),
+			$result['warnings']
+		);
 	}
 
 	/**

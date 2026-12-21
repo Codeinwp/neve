@@ -19,6 +19,8 @@ use HFG\Core\Settings\Manager as SettingsManager;
  * Class Component_Settings
  *
  * @package Neve\Abilities
+ *
+ * @phpstan-type Setting array{id: string, label: string, tab: string, kind: 'boolean'|'number'|'object'|'string', json: bool, default: mixed, callback: callable, choices: list<string>, set_with: string}
  */
 class Component_Settings {
 
@@ -63,10 +65,11 @@ class Component_Settings {
 	 * The writable settings of a component, by key (the setting id without the component prefix).
 	 *
 	 * @param string $component Component id.
-	 * @return array<string, array<string, mixed>> Each with id, label, tab, kind, default, callback, choices and set_with.
+	 * @return array<string, Setting>
 	 */
 	public static function catalogue( $component ) {
 		$manager = SettingsManager::get_instance();
+		$prefix  = $component . '_';
 		$out     = array();
 
 		foreach ( $manager->get_settings_group( $component ) as $id ) {
@@ -75,8 +78,7 @@ class Component_Settings {
 				continue;
 			}
 
-			$prefix = $component . '_';
-			$key    = 0 === strpos( $id, $prefix ) ? substr( $id, strlen( $prefix ) ) : $id;
+			$key = 0 === strpos( $id, $prefix ) ? substr( $id, strlen( $prefix ) ) : $id;
 
 			$out[ $key ] = array(
 				'id'       => $id,
@@ -98,6 +100,7 @@ class Component_Settings {
 	 * The current value of a setting, in the form a caller sends it back.
 	 *
 	 * @param array<string, mixed> $setting A catalogue entry.
+	 * @phpstan-param Setting $setting
 	 * @return mixed
 	 */
 	public static function current_value( array $setting ) {
@@ -110,6 +113,7 @@ class Component_Settings {
 	 * @param Abstract_Ability     $ability The ability, for its shared sanitizers.
 	 * @param array<string, mixed> $setting A catalogue entry.
 	 * @param mixed                $sent    The value as sent.
+	 * @phpstan-param Setting $setting
 	 * @return array{ok: bool, value?: mixed, adjusted?: bool} The value to store, and whether the theme changed what was sent; ok false when it is refused.
 	 */
 	public static function prepare( Abstract_Ability $ability, array $setting, $sent ) {
@@ -146,10 +150,15 @@ class Component_Settings {
 
 		$value = $sent;
 		if ( 'object' === $setting['kind'] ) {
-			// Only the keys sent change, as in neve/appearance-update.
 			$current = SettingsManager::get_instance()->get( $setting['id'] );
 			$current = is_string( $current ) ? json_decode( $current, true ) : $current;
-			$value   = self::merge( $sent, is_array( $current ) ? $current : array() );
+			$current = is_array( $current ) ? $current : array();
+			// The Customizer's sanitizers keep any shape, and the CSS built from a value of another shape warns on every page view.
+			if ( ! self::conforms( $sent, self::shape( $setting, $current ) ) ) {
+				return $refused;
+			}
+			// Only the keys sent change, as in neve/appearance-update.
+			$value = self::merge( $sent, $current );
 			if ( $setting['json'] ) {
 				$value = wp_json_encode( $value );
 			}
@@ -189,6 +198,7 @@ class Component_Settings {
 	 *
 	 * @param array<string, mixed> $setting A catalogue entry.
 	 * @param mixed                $value   Stored value.
+	 * @phpstan-param Setting $setting
 	 * @return mixed
 	 */
 	public static function for_reply( array $setting, $value ) {
@@ -226,7 +236,7 @@ class Component_Settings {
 	 * The kind of value a setting takes: boolean, number, object or string.
 	 *
 	 * @param array<string, mixed> $args Setting arguments.
-	 * @return string
+	 * @return 'boolean'|'number'|'object'|'string'
 	 */
 	private static function kind( array $args ) {
 		$default = isset( $args['default'] ) ? $args['default'] : '';
@@ -250,6 +260,7 @@ class Component_Settings {
 	 *
 	 * @param array<string, mixed> $setting A catalogue entry.
 	 * @param mixed                $sent    The value as sent, after the kind check.
+	 * @phpstan-param Setting $setting
 	 * @return bool
 	 */
 	private static function within_choices( array $setting, $sent ) {
@@ -260,6 +271,46 @@ class Component_Settings {
 		$values = is_array( $sent ) ? $sent : array( $sent );
 		foreach ( $values as $value ) {
 			if ( ! is_string( $value ) || ! in_array( $value, $setting['choices'], true ) ) {
+				return false;
+			}
+		}
+
+		return true;
+	}
+
+	/**
+	 * The value a setting's page output reads: the current value over its default, or over the button default for a button appearance setting, which registers none.
+	 *
+	 * @param array<string, mixed> $setting A catalogue entry.
+	 * @param array<mixed>         $current Current value.
+	 * @phpstan-param Setting $setting
+	 * @return array<mixed>
+	 */
+	private static function shape( array $setting, array $current ) {
+		$default = is_string( $setting['default'] ) ? json_decode( $setting['default'], true ) : $setting['default'];
+		if ( ! is_array( $default ) && 'neve_sanitize_button_appearance' === $setting['callback'] ) {
+			$default = neve_get_button_appearance_default();
+		}
+
+		return is_array( $default ) ? self::merge( $current, $default ) : $current;
+	}
+
+	/**
+	 * Whether each sent key the shape holds keeps its kind there: a list or object stays one, and a single value stays one.
+	 *
+	 * @param array<mixed> $sent  Sent value.
+	 * @param array<mixed> $shape The value the sent keys must fit, from shape().
+	 * @return bool
+	 */
+	private static function conforms( array $sent, array $shape ) {
+		foreach ( $sent as $key => $value ) {
+			if ( ! isset( $shape[ $key ] ) ) {
+				continue;
+			}
+			if ( is_array( $value ) !== is_array( $shape[ $key ] ) ) {
+				return false;
+			}
+			if ( is_array( $value ) && ! self::conforms( $value, $shape[ $key ] ) ) {
 				return false;
 			}
 		}
