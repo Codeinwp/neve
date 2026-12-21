@@ -9,7 +9,11 @@
 use Neve\Abilities\Footer_Configure;
 use Neve\Abilities\Header_Configure;
 use Neve\Abilities\Header_List_Components;
+use HFG\Core\Components\Utility\SearchIconButton;
+use HFG\Core\Settings\Defaults;
 use HFG\Core\Settings\Manager as SettingsManager;
+use HFG\Main;
+use Neve\Abilities\Component_Settings;
 use Neve\Core\Settings\Mods;
 
 /**
@@ -32,8 +36,13 @@ class TestNeveComponentSettingsAbility extends WP_UnitTestCase {
 		'logo_max_width',
 		'logo_show_title',
 		'nav-icon_menu_label',
+		'nav-icon_icon_size',
 		'primary-menu_style',
+		'logo_component_align',
+		'header_search_icon_type',
+		'header_palette_switch_dark_palette',
 		'footer-menu_component_align',
+		'neve_migrated_builders',
 	);
 
 	/**
@@ -83,6 +92,33 @@ class TestNeveComponentSettingsAbility extends WP_UnitTestCase {
 				$extra
 			)
 		);
+	}
+
+	/**
+	 * The HFG settings registry, to put back after a test registers settings of its own.
+	 *
+	 * @return array<string, array{0: ReflectionProperty, 1: mixed}>
+	 */
+	private function save_registry(): array {
+		$registry = array();
+		foreach ( array( 'settings', 'groups', 'tabs' ) as $name ) {
+			$property = new ReflectionProperty( SettingsManager::class, $name );
+			$property->setAccessible( true );
+			$registry[ $name ] = array( $property, $property->getValue() );
+		}
+
+		return $registry;
+	}
+
+	/**
+	 * Put the HFG settings registry back.
+	 *
+	 * @param array<string, array{0: ReflectionProperty, 1: mixed}> $registry From save_registry().
+	 */
+	private function restore_registry( array $registry ): void {
+		foreach ( $registry as $saved ) {
+			$saved[0]->setValue( null, $saved[1] );
+		}
 	}
 
 	/**
@@ -175,6 +211,71 @@ class TestNeveComponentSettingsAbility extends WP_UnitTestCase {
 		$stored = json_decode( get_theme_mod( 'logo_max_width' ), true );
 		$this->assertEquals( 200, $stored['desktop'] );
 		$this->assertEquals( 120, $stored['mobile'] );
+
+		$result = $this->configure_header(
+			array(
+				array(
+					'component' => 'logo',
+					'settings'  => array( 'max_width' => '{"mobile":90}' ),
+				),
+			)
+		);
+
+		$stored = json_decode( get_theme_mod( 'logo_max_width' ), true );
+		$this->assertEquals( 200, $stored['desktop'] );
+		$this->assertEquals( 90, $stored['mobile'] );
+		$this->assertSame( array(), $result['warnings'] );
+	}
+
+	/**
+	 * Two entries for one object setting in one call both apply, though Neve caches theme mods for the request.
+	 */
+	public function test_two_entries_for_one_setting_in_one_call_keep_both(): void {
+		Mods::$no_cache = false;
+		Mods::get( 'button_base_component_padding' );
+
+		$this->configure_header(
+			array(
+				array(
+					'component' => 'button_base',
+					'settings'  => array( 'component_padding' => array( 'desktop' => array( 'top' => 30 ) ) ),
+				),
+				array(
+					'component' => 'button_base',
+					'settings'  => array( 'component_padding' => array( 'desktop' => array( 'right' => 40 ) ) ),
+				),
+			)
+		);
+
+		$stored = get_theme_mod( 'button_base_component_padding' );
+		$this->assertEquals( 30, $stored['desktop']['top'] );
+		$this->assertEquals( 40, $stored['desktop']['right'] );
+	}
+
+	/**
+	 * A number setting takes a number, not numeric text.
+	 */
+	public function test_a_number_setting_takes_a_number(): void {
+		$result = $this->configure_header(
+			array(
+				array(
+					'component' => 'nav-icon',
+					'settings'  => array( 'icon_size' => '20' ),
+				),
+			)
+		);
+		$this->assertFalse( get_theme_mod( 'nav-icon_icon_size' ) );
+		$this->assertContains( 'Invalid value for "components.nav-icon.icon_size".', $result['warnings'] );
+
+		$this->configure_header(
+			array(
+				array(
+					'component' => 'nav-icon',
+					'settings'  => array( 'icon_size' => 20 ),
+				),
+			)
+		);
+		$this->assertSame( 20, get_theme_mod( 'nav-icon_icon_size' ) );
 	}
 
 	/**
@@ -216,12 +317,7 @@ class TestNeveComponentSettingsAbility extends WP_UnitTestCase {
 	 * A setting whose sanitizer answers WP_Error (as neve_sanitize_background does) or throws is refused, not saved and not fatal.
 	 */
 	public function test_a_setting_whose_sanitizer_fails_is_refused(): void {
-		$registry = array();
-		foreach ( array( 'settings', 'groups', 'tabs' ) as $name ) {
-			$registry[ $name ] = new ReflectionProperty( SettingsManager::class, $name );
-			$registry[ $name ]->setAccessible( true );
-			$registry[ $name ] = array( $registry[ $name ], $registry[ $name ]->getValue() );
-		}
+		$registry = $this->save_registry();
 
 		try {
 			SettingsManager::get_instance()->add(
@@ -256,9 +352,7 @@ class TestNeveComponentSettingsAbility extends WP_UnitTestCase {
 				)
 			);
 		} finally {
-			foreach ( $registry as $saved ) {
-				$saved[0]->setValue( null, $saved[1] );
-			}
+			$this->restore_registry( $registry );
 		}
 
 		$this->assertFalse( get_theme_mod( 'button_base_test_background' ) );
@@ -337,6 +431,148 @@ class TestNeveComponentSettingsAbility extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Options kept by radio buttons named for a set (in the Customizer script) and by inline selects are listed and enforced.
+	 */
+	public function test_options_of_every_control_are_enforced(): void {
+		$result = $this->configure_header(
+			array(
+				array(
+					'component' => 'header_search',
+					'settings'  => array( 'icon_type' => 'bogus' ),
+				),
+				array(
+					'component' => 'primary-menu',
+					'settings'  => array( 'style' => 'style-plain extra-class' ),
+				),
+				array(
+					'component' => 'header_palette_switch',
+					'settings'  => array( 'dark_palette' => 'bogus' ),
+				),
+			)
+		);
+		foreach ( array( 'header_search_icon_type', 'primary-menu_style', 'header_palette_switch_dark_palette' ) as $mod ) {
+			$this->assertFalse( get_theme_mod( $mod ), $mod );
+		}
+		$this->assertContains( 'Invalid value for "components.header_search.icon_type".', $result['warnings'] );
+		$this->assertContains( 'Invalid value for "components.primary-menu.style".', $result['warnings'] );
+		$this->assertContains( 'Invalid value for "components.header_palette_switch.dark_palette".', $result['warnings'] );
+
+		$this->configure_header(
+			array(
+				array(
+					'component' => 'header_search',
+					'settings'  => array( 'icon_type' => 'hfgs-icon-style-3' ),
+				),
+				array(
+					'component' => 'header_palette_switch',
+					'settings'  => array( 'dark_palette' => 'base' ),
+				),
+			)
+		);
+		$this->assertSame( 'hfgs-icon-style-3', get_theme_mod( 'header_search_icon_type' ) );
+		$this->assertSame( 'base', get_theme_mod( 'header_palette_switch_dark_palette' ) );
+
+		$catalogue = Component_Settings::catalogue( 'primary-menu' );
+		$this->assertSame( array( 'style-plain', 'style-full-height', 'style-border-bottom', 'style-border-top' ), $catalogue['style']['choices'] );
+		$this->assertSame( array( 'default', 'donner', 'dots', 'wave' ), Component_Settings::catalogue( 'nav-icon' )['menu_icon']['choices'] );
+	}
+
+	/**
+	 * The radio options kept here are the ones the Customizer script offers, set for set.
+	 */
+	public function test_radio_choices_match_the_customizer_script(): void {
+		$script = file_get_contents( dirname( __DIR__ ) . '/assets/apps/customizer-controls/src/radio-buttons/RadioButtonsComponent.js' );
+		$this->assertNotFalse( $script );
+		preg_match_all( "/^\t{3}case '(\w+)':\n\t{4}return \{\n(.*?)\n\t{4}\};/ms", $script, $cases, PREG_SET_ORDER );
+
+		$constants = array(
+			'defaultIconKey' => SearchIconButton::DEFAULT_ICON,
+			'customIconKey'  => SearchIconButton::CUSTOM_ICON,
+		);
+		$script_choices = array();
+		foreach ( $cases as $case ) {
+			preg_match_all( "/^\t{5}(?:'([^']+)'|(\w+)|\[NeveReactCustomize\.constants\.HFGSearch\.(\w+)\]): \{/m", $case[2], $keys, PREG_SET_ORDER );
+			foreach ( $keys as $key ) {
+				$script_choices[ $case[1] ][] = isset( $key[3] ) ? $constants[ $key[3] ] : ( '' !== $key[1] ? $key[1] : $key[2] );
+			}
+		}
+
+		$this->assertSame( Component_Settings::RADIO_CHOICES, $script_choices );
+	}
+
+	/**
+	 * Radio buttons named for a set this ability does not know are not offered, rather than written unchecked.
+	 */
+	public function test_radio_buttons_of_an_unknown_set_are_not_offered(): void {
+		$registry = $this->save_registry();
+
+		try {
+			SettingsManager::get_instance()->add(
+				array(
+					'id'                => 'test_icon',
+					'group'             => 'button_base',
+					'tab'               => SettingsManager::TAB_GENERAL,
+					'type'              => '\\Neve\\Customizer\\Controls\\React\\Radio_Buttons',
+					'sanitize_callback' => 'wp_filter_nohtml_kses',
+					'default'           => 'one',
+					'options'           => array( 'is_for' => 'new_set' ),
+				)
+			);
+
+			$catalogue = Component_Settings::catalogue( 'button_base' );
+			$result    = $this->configure_header(
+				array(
+					array(
+						'component' => 'button_base',
+						'settings'  => array( 'test_icon' => 'anything' ),
+					),
+				)
+			);
+		} finally {
+			$this->restore_registry( $registry );
+		}
+
+		$this->assertArrayNotHasKey( 'test_icon', $catalogue );
+		$this->assertFalse( get_theme_mod( 'button_base_test_icon' ) );
+		$this->assertSame( array( 'Unknown setting "test_icon" of component "button_base"; skipped. header-list-components lists its settings.' ), $result['warnings'] );
+	}
+
+	/**
+	 * On a site that kept the legacy builder, whose schema makes the alignment default one word, alignment still takes an object.
+	 */
+	public function test_alignment_takes_an_object_on_the_legacy_builder(): void {
+		$registry = $this->save_registry();
+		set_theme_mod( 'neve_migrated_builders', false );
+		new Defaults();
+
+		try {
+			foreach ( Main::get_instance()->get_builders()['header']->get_components() as $component ) {
+				if ( 'logo' === $component->get_id() ) {
+					$component->define_settings();
+				}
+			}
+			$legacy_default = SettingsManager::get_instance()->get_setting( 'logo_component_align' )['default'];
+
+			$result = $this->configure_header(
+				array(
+					array(
+						'component' => 'logo',
+						'settings'  => array( 'component_align' => array( 'desktop' => 'center' ) ),
+					),
+				)
+			);
+		} finally {
+			remove_theme_mod( 'neve_migrated_builders' );
+			new Defaults();
+			$this->restore_registry( $registry );
+		}
+
+		$this->assertIsString( $legacy_default );
+		$this->assertSame( 'center', get_theme_mod( 'logo_component_align' )['desktop'] );
+		$this->assertNotContains( 'Invalid value for "components.logo.component_align".', $result['warnings'] );
+	}
+
+	/**
 	 * Unknown components and keys, Customizer-only controls and keys another ability owns are named and skipped.
 	 */
 	public function test_what_cannot_be_set_here_is_named(): void {
@@ -397,6 +633,29 @@ class TestNeveComponentSettingsAbility extends WP_UnitTestCase {
 
 		$this->assertSame( 'Find a recipe', get_theme_mod( 'header_search_placeholder' ) );
 		$this->assertSame( array( 'Component "header_search" is not placed, so its settings do not show. Place it with "place".' ), $result['warnings'] );
+
+		// The mobile sidebar is a flat list of components: one placed only there is placed.
+		$result = ( new Header_Configure() )->execute(
+			array(
+				'place'      => array(
+					array(
+						'component' => 'custom_html',
+						'device'    => 'mobile',
+						'row'       => 'mobile-sidebar',
+						'slot'      => 'left',
+					),
+				),
+				'components' => array(
+					array(
+						'component' => 'custom_html',
+						'settings'  => array( 'content' => 'Open daily' ),
+					),
+				),
+			)
+		);
+
+		$this->assertSame( 'Open daily', get_theme_mod( 'custom_html_content' ) );
+		$this->assertSame( array(), $result['warnings'] );
 	}
 
 	/**
@@ -450,6 +709,7 @@ class TestNeveComponentSettingsAbility extends WP_UnitTestCase {
 	 */
 	public function test_list_components_lists_the_settings(): void {
 		set_theme_mod( 'button_base_text_setting', 'Book now' );
+		set_theme_mod( 'button_base_new_tab', false );
 
 		$header = ( new Header_List_Components() )->execute( array( 'builder' => 'header' ) );
 		$by_id  = array_column( $header['components'], 'settings', 'id' );
@@ -464,8 +724,12 @@ class TestNeveComponentSettingsAbility extends WP_UnitTestCase {
 			)
 		);
 		$this->assertCount( 1, $one['components'] );
-		$this->assertNull( array_column( $one['components'][0]['settings'], 'value', 'key' )['style_setting'] );
-		$this->assertSame( 'Book now', array_column( $one['components'][0]['settings'], 'value', 'key' )['text_setting'] );
+		$values = array_column( $one['components'][0]['settings'], 'value', 'key' );
+		$this->assertSame( 'Book now', $values['text_setting'] );
+		// Saved with its default value, and not saved at all.
+		$this->assertFalse( $values['new_tab'] );
+		$this->assertNull( $values['link_setting'] );
+		$this->assertNull( $values['style_setting'] );
 
 		$unknown = ( new Header_List_Components() )->execute(
 			array(

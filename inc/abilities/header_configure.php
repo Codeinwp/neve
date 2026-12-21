@@ -237,23 +237,18 @@ class Header_Configure extends Abstract_Ability {
 			}
 		}
 
-		$components = array();
-		if ( ! empty( $input['components'] ) && is_array( $input['components'] ) ) {
-			$components = $this->apply_components( $builder, $input['components'], $layout, $dry_run, $warnings );
-		}
+		$components = $this->apply_components( $builder, $input, $layout, $dry_run, $warnings );
 
 		if ( ! $dry_run ) {
 			set_theme_mod( $this->layout_mod( 'header' ), wp_json_encode( $layout ) );
 		}
 
-		$result = array(
-			'layout_summary' => array( 'rows' => $this->summarize( $layout ) ),
-			'warnings'       => $warnings,
+		return array_merge(
+			array(
+				'layout_summary' => array( 'rows' => $this->summarize( $layout ) ),
+				'warnings'       => $warnings,
+			),
+			$components
 		);
-		if ( ! empty( $components ) ) {
-			$result['components'] = $components;
-		}
-
-		return $result;
 	}
 }

@@ -237,18 +237,19 @@ trait Builder_Configure {
 	}
 
 	/**
-	 * Save component settings, each checked and sanitized as its Customizer setting is.
+	 * Save the "components" input, each setting checked and sanitized as its Customizer setting is.
 	 *
-	 * @param Abstract_Builder $builder  The builder instance.
-	 * @param array<mixed>     $entries  The "components" input.
-	 * @param array<mixed>     $layout   The layout after this call's placements.
-	 * @param bool             $dry_run  Only report the result when true.
-	 * @param string[]         $warnings Reference to the warnings; each skipped or changed setting is named there.
-	 * @return array<string, array<string, mixed>> The settings sent, by component and key, as saved.
+	 * @param Abstract_Builder     $builder  The builder instance.
+	 * @param array<string, mixed> $input    The ability input.
+	 * @param array<mixed>         $layout   The layout after this call's placements.
+	 * @param bool                 $dry_run  Only report the result when true.
+	 * @param string[]             $warnings Reference to the warnings; each skipped or changed setting is named there.
+	 * @return array{components?: array<string, array<string, mixed>>} The reply part: the settings sent, by component and key, as saved, when any was.
 	 */
-	protected function apply_components( Abstract_Builder $builder, array $entries, array $layout, $dry_run, array &$warnings ) {
-		$valid = $this->component_ids( $builder );
-		$saved = array();
+	protected function apply_components( Abstract_Builder $builder, array $input, array $layout, $dry_run, array &$warnings ) {
+		$entries = isset( $input['components'] ) && is_array( $input['components'] ) ? $input['components'] : array();
+		$valid   = $this->component_ids( $builder );
+		$saved   = array();
 
 		foreach ( $entries as $entry ) {
 			if ( ! is_array( $entry ) || ! isset( $entry['component'] ) || ! is_string( $entry['component'] ) ) {
@@ -321,7 +322,7 @@ trait Builder_Configure {
 			}
 		}
 
-		return $saved;
+		return empty( $saved ) ? array() : array( 'components' => $saved );
 	}
 
 	/**

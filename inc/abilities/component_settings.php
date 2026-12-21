@@ -13,6 +13,7 @@
 
 namespace Neve\Abilities;
 
+use HFG\Core\Components\Utility\SearchIconButton;
 use HFG\Core\Settings\Manager as SettingsManager;
 
 /**
@@ -57,9 +58,25 @@ class Component_Settings {
 	);
 
 	/**
-	 * Sanitize callbacks that take an object whatever their default holds.
+	 * Sanitize callbacks that store an object whatever the default holds: the button appearance registers none, and on sites
+	 * that kept the legacy builder the alignment default is one word, which neve_sanitize_alignment() replaces with its own.
 	 */
-	const OBJECT_CALLBACKS = array( 'neve_sanitize_button_appearance' );
+	const OBJECT_CALLBACKS = array( 'neve_sanitize_button_appearance', 'neve_sanitize_alignment' );
+
+	/**
+	 * The options of radio buttons that name their set with "is_for", by that name. The Customizer script defines them
+	 * (assets/apps/customizer-controls/src/radio-buttons/RadioButtonsComponent.js); a test keeps the two equal.
+	 */
+	const RADIO_CHOICES = array(
+		'logo'              => array( 'default', 'logoTitle', 'titleLogo', 'logoTopTitle' ),
+		'menu'              => array( 'style-plain', 'style-full-height', 'style-border-bottom', 'style-border-top' ),
+		'account_component' => array( 'user_icon_style1', 'user_icon_style2', 'user_icon_style3', 'user_icon_style4', 'user_icon_style5', 'user_icon_style6', 'user_avatar', 'none' ),
+		'cart_component'    => array( 'cart-icon-style1', 'cart-icon-style2', 'cart-icon-style3', 'cart-icon-style4', 'cart-icon-style5', 'cart-icon-style6' ),
+		'palette_switch'    => array( 'contrast', 'night', 'toggle', 'accessibility' ),
+		'scroll_to_top'     => array( 'stt-icon-style-1', 'stt-icon-style-2', 'stt-icon-style-3', 'stt-icon-style-4', 'stt-icon-style-5', 'stt-icon-style-6' ),
+		'menu_caret'        => array( 'mc-icon-style-1', 'mc-icon-style-2', 'mc-icon-style-3', 'mc-icon-style-4', 'mc-icon-style-5', 'mc-icon-style-6' ),
+		'search_icon'       => array( SearchIconButton::DEFAULT_ICON, 'hfgs-icon-style-2', 'hfgs-icon-style-3', 'hfgs-icon-style-4', 'hfgs-icon-style-5', SearchIconButton::CUSTOM_ICON ),
+	);
 
 	/**
 	 * The writable settings of a component, by key (the setting id without the component prefix).
@@ -78,6 +95,12 @@ class Component_Settings {
 				continue;
 			}
 
+			$choices = self::choices( $args );
+			if ( null === $choices ) {
+				// Options only the Customizer script knows: not offered, rather than written unchecked.
+				continue;
+			}
+
 			$key = 0 === strpos( $id, $prefix ) ? substr( $id, strlen( $prefix ) ) : $id;
 
 			$out[ $key ] = array(
@@ -88,7 +111,7 @@ class Component_Settings {
 				'json'     => isset( $args['default'] ) && self::is_json_object( $args['default'] ),
 				'default'  => isset( $args['default'] ) ? $args['default'] : null,
 				'callback' => $args['sanitize_callback'],
-				'choices'  => isset( $args['options']['choices'] ) && is_array( $args['options']['choices'] ) ? array_map( 'strval', array_keys( $args['options']['choices'] ) ) : array(),
+				'choices'  => $choices,
 				'set_with' => self::owner( $id ),
 			);
 		}
@@ -97,14 +120,18 @@ class Component_Settings {
 	}
 
 	/**
-	 * The current value of a setting, in the form a caller sends it back.
+	 * The saved value of a setting, in the form a caller sends it back; null when none is saved, so the theme default applies.
 	 *
 	 * @param array<string, mixed> $setting A catalogue entry.
 	 * @phpstan-param Setting $setting
 	 * @return mixed
 	 */
 	public static function current_value( array $setting ) {
-		return self::for_reply( $setting, SettingsManager::get_instance()->get( $setting['id'] ) );
+		if ( ! array_key_exists( $setting['id'], get_theme_mods() ) ) {
+			return null;
+		}
+
+		return self::for_reply( $setting, get_theme_mod( $setting['id'] ) );
 	}
 
 	/**
@@ -150,7 +177,8 @@ class Component_Settings {
 
 		$value = $sent;
 		if ( 'object' === $setting['kind'] ) {
-			$current = SettingsManager::get_instance()->get( $setting['id'] );
+			// Read past Neve's request cache of theme mods (Mods::get()), which an earlier write of this call does not clear.
+			$current = get_theme_mod( $setting['id'], $setting['default'] );
 			$current = is_string( $current ) ? json_decode( $current, true ) : $current;
 			$current = is_array( $current ) ? $current : array();
 			// The Customizer's sanitizers keep any shape, and the CSS built from a value of another shape warns on every page view.
@@ -194,7 +222,7 @@ class Component_Settings {
 	}
 
 	/**
-	 * A value as a caller reads it: objects decoded (null when none is stored, so the theme's default applies), and the slashes wp_filter_nohtml_kses() adds removed.
+	 * A value as a caller reads it: objects decoded, and the slashes wp_filter_nohtml_kses() adds removed.
 	 *
 	 * @param array<string, mixed> $setting A catalogue entry.
 	 * @param mixed                $value   Stored value.
@@ -205,7 +233,7 @@ class Component_Settings {
 		if ( 'object' === $setting['kind'] ) {
 			$decoded = is_string( $value ) ? json_decode( $value, true ) : $value;
 
-			return is_array( $decoded ) ? $decoded : null;
+			return is_array( $decoded ) ? $decoded : $value;
 		}
 		if ( 'boolean' === $setting['kind'] ) {
 			return (bool) $value;
@@ -230,6 +258,28 @@ class Component_Settings {
 		$type = isset( $args['type'] ) && is_string( $args['type'] ) ? ltrim( $args['type'], '\\' ) : '';
 
 		return ! in_array( $type, self::UI_ONLY_TYPES, true );
+	}
+
+	/**
+	 * A setting's fixed options, wherever its control keeps them: an empty list when it has none, null when they are a script set RADIO_CHOICES does not hold.
+	 *
+	 * @param array<string, mixed> $args Setting arguments.
+	 * @return list<string>|null
+	 */
+	private static function choices( array $args ) {
+		$options = isset( $args['options'] ) && is_array( $args['options'] ) ? $args['options'] : array();
+		$type    = isset( $args['type'] ) && is_string( $args['type'] ) ? ltrim( $args['type'], '\\' ) : '';
+
+		// Radio buttons named for a set take their options from the script, whatever "choices" holds.
+		if ( ! empty( $options['is_for'] ) ) {
+			return isset( self::RADIO_CHOICES[ $options['is_for'] ] ) ? self::RADIO_CHOICES[ $options['is_for'] ] : null;
+		}
+		$field = 'Neve\Customizer\Controls\React\Inline_Select' === $type ? 'options' : 'choices';
+		if ( isset( $options[ $field ] ) && is_array( $options[ $field ] ) ) {
+			return array_map( 'strval', array_keys( $options[ $field ] ) );
+		}
+
+		return array();
 	}
 
 	/**
