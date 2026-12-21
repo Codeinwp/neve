@@ -37,7 +37,7 @@ class Header_Configure extends Abstract_Ability {
 	 */
 	protected function get_description() {
 		/* translators: Keep "header-list-components" untranslated; it is an ability name. */
-		return __( 'Place or remove header components, style rows and toggle sticky/transparent header. Get component ids from header-list-components first.', 'neve' );
+		return __( 'Place or remove header components, change their settings (button link and text, custom HTML, search placeholder, colors, spacing), style rows and toggle sticky/transparent header. Get component ids and setting keys from header-list-components first.', 'neve' );
 	}
 
 	/**
@@ -62,9 +62,10 @@ class Header_Configure extends Abstract_Ability {
 					'type'        => 'array',
 					'description' => 'Components to place.',
 					'items'       => array(
-						'type'       => 'object',
-						'required'   => array( 'component', 'row', 'slot' ),
-						'properties' => array(
+						'type'                 => 'object',
+						'required'             => array( 'component', 'row', 'slot' ),
+						'additionalProperties' => false,
+						'properties'           => array(
 							'component' => array( 'type' => 'string' ),
 							'row'       => array(
 								'type' => 'string',
@@ -120,6 +121,7 @@ class Header_Configure extends Abstract_Ability {
 						),
 					),
 				),
+				'components'  => $this->components_schema(),
 				'sticky'      => array(
 					'type'        => 'boolean',
 					'description' => 'Make the main header row sticky (Pro).',
@@ -146,6 +148,11 @@ class Header_Configure extends Abstract_Ability {
 			'properties' => array(
 				'layout_summary' => array(
 					'type'                 => 'object',
+					'additionalProperties' => true,
+				),
+				'components'     => array(
+					'type'                 => 'object',
+					'description'          => 'The settings sent, by component and key, as saved.',
 					'additionalProperties' => true,
 				),
 				'warnings'       => array(
@@ -230,13 +237,18 @@ class Header_Configure extends Abstract_Ability {
 			}
 		}
 
+		$components = $this->apply_components( $builder, $input, $layout, $dry_run, $warnings );
+
 		if ( ! $dry_run ) {
 			set_theme_mod( $this->layout_mod( 'header' ), wp_json_encode( $layout ) );
 		}
 
-		return array(
-			'layout_summary' => array( 'rows' => $this->summarize( $layout ) ),
-			'warnings'       => $warnings,
+		return array_merge(
+			array(
+				'layout_summary' => array( 'rows' => $this->summarize( $layout ) ),
+				'warnings'       => $warnings,
+			),
+			$components
 		);
 	}
 }
