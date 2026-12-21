@@ -10,9 +10,6 @@
 
 namespace Neve\Abilities;
 
-use HFG\Core\Components\Button;
-use HFG\Core\Settings\Manager as SettingsManager;
-
 /**
  * Class Header_Configure
  *
@@ -20,18 +17,6 @@ use HFG\Core\Settings\Manager as SettingsManager;
  */
 class Header_Configure extends Abstract_Ability {
 	use Builder_Configure;
-
-	/**
-	 * Header button fields, by input name: the Button component's setting id
-	 * and the sanitize callback its Customizer setting declares
-	 * (header-footer-grid/Core/Components/Button.php), so a value is stored
-	 * exactly as the Customizer stores it.
-	 */
-	const BUTTON_FIELDS = array(
-		'link'    => array( Button::LINK_ID, 'wp_filter_nohtml_kses' ),
-		'text'    => array( Button::TEXT_ID, 'wp_filter_nohtml_kses' ),
-		'new_tab' => array( Button::OPEN_NEW_TAB, 'absint' ),
-	);
 
 	/**
 	 * {@inheritDoc}
@@ -52,7 +37,7 @@ class Header_Configure extends Abstract_Ability {
 	 */
 	protected function get_description() {
 		/* translators: Keep "header-list-components" untranslated; it is an ability name. */
-		return __( 'Place or remove header components, set the header button link and text, style rows and toggle sticky/transparent header. Get component ids from header-list-components first.', 'neve' );
+		return __( 'Place or remove header components, change their settings (button link and text, custom HTML, search placeholder, colors, spacing), style rows and toggle sticky/transparent header. Get component ids and setting keys from header-list-components first.', 'neve' );
 	}
 
 	/**
@@ -136,25 +121,7 @@ class Header_Configure extends Abstract_Ability {
 						),
 					),
 				),
-				'button'      => array(
-					'type'                 => 'object',
-					'description'          => 'The header button (component "button_base"). Only the keys you send are changed.',
-					'additionalProperties' => false,
-					'properties'           => array(
-						'link'    => array(
-							'type'        => 'string',
-							'description' => 'Where the button points. Accepts dynamic tags.',
-						),
-						'text'    => array(
-							'type'        => 'string',
-							'description' => 'The button label, without HTML. An empty text hides the button.',
-						),
-						'new_tab' => array(
-							'type'        => 'boolean',
-							'description' => 'Open the link in a new browser tab.',
-						),
-					),
-				),
+				'components'  => $this->components_schema(),
 				'sticky'      => array(
 					'type'        => 'boolean',
 					'description' => 'Make the main header row sticky (Pro).',
@@ -183,16 +150,10 @@ class Header_Configure extends Abstract_Ability {
 					'type'                 => 'object',
 					'additionalProperties' => true,
 				),
-				'button'         => array(
-					'type'       => 'object',
-					'properties' => array(
-						'link'    => array( 'type' => 'string' ),
-						'text'    => array(
-							'type'        => 'string',
-							'description' => 'The button text as the page shows it.',
-						),
-						'new_tab' => array( 'type' => 'boolean' ),
-					),
+				'components'     => array(
+					'type'                 => 'object',
+					'description'          => 'The settings sent, by component and key, as saved.',
+					'additionalProperties' => true,
 				),
 				'warnings'       => array(
 					'type'  => 'array',
@@ -276,13 +237,9 @@ class Header_Configure extends Abstract_Ability {
 			}
 		}
 
-		$button = null;
-		if ( isset( $input['button'] ) && is_array( $input['button'] ) ) {
-			$button = $this->apply_button( $input['button'], $dry_run, $warnings );
-			if ( ! $this->is_placed( $layout, Button::COMPONENT_ID ) ) {
-				/* translators: Keep "button_base" and "place" untranslated; they are an id and an input field. */
-				$warnings[] = __( 'The button is not placed in the header, so it is not shown. Place "button_base" with "place" to show it.', 'neve' );
-			}
+		$components = array();
+		if ( ! empty( $input['components'] ) && is_array( $input['components'] ) ) {
+			$components = $this->apply_components( $builder, $input['components'], $layout, $dry_run, $warnings );
 		}
 
 		if ( ! $dry_run ) {
@@ -293,71 +250,10 @@ class Header_Configure extends Abstract_Ability {
 			'layout_summary' => array( 'rows' => $this->summarize( $layout ) ),
 			'warnings'       => $warnings,
 		);
-		if ( null !== $button ) {
-			$result['button'] = $button;
+		if ( ! empty( $components ) ) {
+			$result['components'] = $components;
 		}
 
 		return $result;
-	}
-
-	/**
-	 * Save the header button fields that were sent, sanitized as the Customizer does.
-	 *
-	 * @param array<mixed> $fields   The "button" input.
-	 * @param bool         $dry_run  Only report the result when true.
-	 * @param string[]     $warnings Reference to the warnings; a field of the wrong type is named there and not saved.
-	 * @return array{link: string, text: string, new_tab: bool} The button after the call, its text as the page shows it.
-	 */
-	private function apply_button( array $fields, $dry_run, array &$warnings ) {
-		$button = array();
-		foreach ( self::BUTTON_FIELDS as $field => $setting ) {
-			list( $setting_id, $sanitize ) = $setting;
-
-			$key   = Button::COMPONENT_ID . '_' . $setting_id;
-			$value = SettingsManager::get_instance()->get( $key );
-			if ( array_key_exists( $field, $fields ) ) {
-				$sent = $fields[ $field ];
-				if ( 'new_tab' === $field ? ! is_bool( $sent ) : ! is_string( $sent ) ) {
-					$warnings[] = sprintf(
-						/* translators: %s: input field name */
-						__( 'Invalid value for "%s".', 'neve' ),
-						'button.' . $field
-					);
-				} else {
-					$value = call_user_func( $sanitize, $sent );
-					if ( ! $dry_run ) {
-						set_theme_mod( $key, $value );
-					}
-				}
-			}
-
-			$button[ $field ] = 'new_tab' === $field ? (bool) $value : (string) $value;
-		}
-		// The stored text is slashed (wp_filter_nohtml_kses); report it as the template prints it.
-		$button['text'] = stripcslashes( $button['text'] );
-
-		return $button;
-	}
-
-	/**
-	 * Whether a component is placed anywhere in a layout.
-	 *
-	 * @param array<mixed> $layout    The layout.
-	 * @param string       $component Component id.
-	 * @return bool
-	 */
-	private function is_placed( array $layout, $component ) {
-		foreach ( $this->summarize( $layout ) as $rows ) {
-			foreach ( $rows as $slots ) {
-				// A slotted row maps slots to ids; the mobile sidebar is a flat list of ids.
-				foreach ( $slots as $items ) {
-					if ( in_array( $component, (array) $items, true ) ) {
-						return true;
-					}
-				}
-			}
-		}
-
-		return false;
 	}
 }

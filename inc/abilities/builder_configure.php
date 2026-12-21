@@ -212,6 +212,141 @@ trait Builder_Configure {
 	}
 
 	/**
+	 * Input schema of "components": settings of the builder's components.
+	 *
+	 * @return array<mixed>
+	 */
+	protected function components_schema() {
+		return array(
+			'type'        => 'array',
+			'description' => 'Component settings, e.g. a button\'s link and text, custom HTML content, a search placeholder, colors or spacing. header-list-components lists each component\'s setting keys and current values. Only the keys sent change; an object is merged into its current value.',
+			'items'       => array(
+				'type'                 => 'object',
+				'required'             => array( 'component', 'settings' ),
+				'additionalProperties' => false,
+				'properties'           => array(
+					'component' => array( 'type' => 'string' ),
+					'settings'  => array(
+						'type'                 => 'object',
+						'description'          => 'Setting key => value.',
+						'additionalProperties' => true,
+					),
+				),
+			),
+		);
+	}
+
+	/**
+	 * Save component settings, each checked and sanitized as its Customizer setting is.
+	 *
+	 * @param Abstract_Builder $builder  The builder instance.
+	 * @param array<mixed>     $entries  The "components" input.
+	 * @param array<mixed>     $layout   The layout after this call's placements.
+	 * @param bool             $dry_run  Only report the result when true.
+	 * @param string[]         $warnings Reference to the warnings; each skipped or changed setting is named there.
+	 * @return array<string, array<string, mixed>> The settings sent, by component and key, as saved.
+	 */
+	protected function apply_components( Abstract_Builder $builder, array $entries, array $layout, $dry_run, array &$warnings ) {
+		$valid = $this->component_ids( $builder );
+		$saved = array();
+
+		foreach ( $entries as $entry ) {
+			if ( ! is_array( $entry ) || ! isset( $entry['component'] ) || ! is_string( $entry['component'] ) ) {
+				continue;
+			}
+			$component = $entry['component'];
+			if ( ! in_array( $component, $valid, true ) ) {
+				$warnings[] = sprintf(
+					/* translators: %s: component id */
+					__( 'Unknown component "%s"; skipped.', 'neve' ),
+					$component
+				);
+				continue;
+			}
+
+			$catalogue = Component_Settings::catalogue( $component );
+			$settings  = isset( $entry['settings'] ) && is_array( $entry['settings'] ) ? $entry['settings'] : array();
+			foreach ( $settings as $key => $sent ) {
+				$key = (string) $key;
+				if ( ! isset( $catalogue[ $key ] ) ) {
+					$warnings[] = sprintf(
+						/* translators: 1: setting key, 2: component id. Keep "header-list-components" untranslated; it is an ability name. */
+						__( 'Unknown setting "%1$s" of component "%2$s"; skipped. header-list-components lists its settings.', 'neve' ),
+						$key,
+						$component
+					);
+					continue;
+				}
+
+				$setting = $catalogue[ $key ];
+				if ( '' !== $setting['set_with'] ) {
+					$warnings[] = sprintf(
+						/* translators: 1: setting key, 2: ability name and field */
+						__( '"%1$s" is set with %2$s; skipped.', 'neve' ),
+						$key,
+						$setting['set_with']
+					);
+					continue;
+				}
+
+				$prepared = Component_Settings::prepare( $this, $setting, $sent );
+				if ( ! $prepared['ok'] ) {
+					$warnings[] = sprintf(
+						/* translators: %s: input field name */
+						__( 'Invalid value for "%s".', 'neve' ),
+						'components.' . $component . '.' . $key
+					);
+					continue;
+				}
+
+				if ( ! $dry_run ) {
+					set_theme_mod( $setting['id'], $prepared['value'] );
+				}
+				if ( $prepared['adjusted'] ) {
+					$warnings[] = sprintf(
+						/* translators: %s: input field name */
+						__( 'The theme changed "%s" when saving it; "components" in the reply holds the saved value.', 'neve' ),
+						'components.' . $component . '.' . $key
+					);
+				}
+				$saved[ $component ][ $key ] = Component_Settings::for_reply( $setting, $prepared['value'] );
+			}
+
+			if ( ! empty( $settings ) && ! $this->is_placed( $layout, $component ) ) {
+				$warnings[] = sprintf(
+					/* translators: %s: component id. Keep "place" untranslated; it is an input field. */
+					__( 'Component "%s" is not placed, so its settings do not show. Place it with "place".', 'neve' ),
+					$component
+				);
+			}
+		}
+
+		return $saved;
+	}
+
+	/**
+	 * Whether a component is placed anywhere in a layout.
+	 *
+	 * @param array<mixed> $layout    The layout.
+	 * @param string       $component Component id.
+	 * @return bool
+	 */
+	protected function is_placed( array $layout, $component ) {
+		foreach ( $this->summarize( $layout ) as $rows ) {
+			foreach ( $rows as $slots ) {
+				// A slotted row maps slots to ids; the mobile sidebar is a flat list of ids.
+				foreach ( $slots as $items ) {
+					if ( in_array( $component, (array) $items, true ) ) {
+						return true;
+					}
+				}
+			}
+		}
+
+		return false;
+	}
+
+	/**
 	 * Reduce a layout to rows -> slots -> [component ids].
 	 *
 	 * @param array<mixed> $layout The layout.

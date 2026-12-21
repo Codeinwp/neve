@@ -1,0 +1,327 @@
+<?php
+/**
+ * The settings of header and footer builder components, as abilities read and write them.
+ *
+ * Every component registers its settings with the HFG settings manager on
+ * `init`, whether or not the Customizer loads, with the sanitize callback the
+ * Customizer applies. This class reads that registry, so a component added by
+ * a later version or by Neve Pro is covered without a list kept here, and a
+ * value is stored the way the Customizer stores it.
+ *
+ * @package Neve\Abilities
+ */
+
+namespace Neve\Abilities;
+
+use HFG\Core\Settings\Manager as SettingsManager;
+
+/**
+ * Class Component_Settings
+ *
+ * @package Neve\Abilities
+ */
+class Component_Settings {
+
+	/**
+	 * Control types that only arrange the Customizer screen and hold no value of their own.
+	 */
+	const UI_ONLY_TYPES = array(
+		'hidden',
+		'Neve\Customizer\Controls\Heading',
+		'Neve\Customizer\Controls\Button',
+		'Neve\Customizer\Controls\React\Instructions_Control',
+	);
+
+	/**
+	 * Theme mods another ability writes, by the ability and field that write them, so each has one write path.
+	 */
+	const OWNED_ELSEWHERE = array(
+		'logo_show_title'          => 'neve/appearance-update (identity.display_site_title)',
+		'logo_display'             => 'neve/appearance-update (identity.display_site_title)',
+		'logo_show_tagline'        => 'neve/appearance-update (identity.display_tagline)',
+		'footer_copyright_content' => 'neve/footer-configure (copyright)',
+	);
+
+	/**
+	 * Sanitize callbacks whose values are text or markup printed in HTML, never in CSS.
+	 */
+	const TEXT_CALLBACKS = array(
+		'wp_filter_nohtml_kses',
+		'sanitize_text_field',
+		'wp_kses_post',
+		'neve_kses_svg',
+		'sanitize_key',
+		'absint',
+	);
+
+	/**
+	 * Sanitize callbacks that take an object whatever their default holds.
+	 */
+	const OBJECT_CALLBACKS = array( 'neve_sanitize_button_appearance' );
+
+	/**
+	 * The writable settings of a component, by key (the setting id without the component prefix).
+	 *
+	 * @param string $component Component id.
+	 * @return array<string, array<string, mixed>> Each with id, label, tab, kind, default, callback, choices and set_with.
+	 */
+	public static function catalogue( $component ) {
+		$manager = SettingsManager::get_instance();
+		$out     = array();
+
+		foreach ( $manager->get_settings_group( $component ) as $id ) {
+			$args = $manager->get_setting( $id );
+			if ( ! is_array( $args ) || ! self::holds_a_value( $args ) ) {
+				continue;
+			}
+
+			$prefix = $component . '_';
+			$key    = 0 === strpos( $id, $prefix ) ? substr( $id, strlen( $prefix ) ) : $id;
+
+			$out[ $key ] = array(
+				'id'       => $id,
+				'label'    => isset( $args['label'] ) ? wp_strip_all_tags( (string) $args['label'] ) : '',
+				'tab'      => isset( $args['tab'] ) ? (string) $args['tab'] : '',
+				'kind'     => self::kind( $args ),
+				'json'     => isset( $args['default'] ) && self::is_json_object( $args['default'] ),
+				'default'  => isset( $args['default'] ) ? $args['default'] : null,
+				'callback' => $args['sanitize_callback'],
+				'choices'  => isset( $args['options']['choices'] ) && is_array( $args['options']['choices'] ) ? array_map( 'strval', array_keys( $args['options']['choices'] ) ) : array(),
+				'set_with' => self::owner( $id ),
+			);
+		}
+
+		return $out;
+	}
+
+	/**
+	 * The current value of a setting, in the form a caller sends it back.
+	 *
+	 * @param array<string, mixed> $setting A catalogue entry.
+	 * @return mixed
+	 */
+	public static function current_value( array $setting ) {
+		return self::for_reply( $setting, SettingsManager::get_instance()->get( $setting['id'] ) );
+	}
+
+	/**
+	 * Validate, merge and sanitize one sent value the way the Customizer would save it.
+	 *
+	 * @param Abstract_Ability     $ability The ability, for its shared sanitizers.
+	 * @param array<string, mixed> $setting A catalogue entry.
+	 * @param mixed                $sent    The value as sent.
+	 * @return array{ok: bool, value?: mixed, adjusted?: bool} The value to store, and whether the theme changed what was sent; ok false when it is refused.
+	 */
+	public static function prepare( Abstract_Ability $ability, array $setting, $sent ) {
+		$refused = array( 'ok' => false );
+
+		switch ( $setting['kind'] ) {
+			case 'boolean':
+				if ( ! is_bool( $sent ) ) {
+					return $refused;
+				}
+				break;
+			case 'number':
+				if ( ! is_int( $sent ) && ! is_float( $sent ) ) {
+					return $refused;
+				}
+				break;
+			case 'object':
+				if ( is_string( $sent ) && self::is_json_object( $sent ) ) {
+					$sent = json_decode( $sent, true );
+				}
+				if ( ! is_array( $sent ) ) {
+					return $refused;
+				}
+				break;
+			default:
+				if ( ! is_string( $sent ) ) {
+					return $refused;
+				}
+		}
+
+		if ( ! self::within_choices( $setting, $sent ) ) {
+			return $refused;
+		}
+
+		$value = $sent;
+		if ( 'object' === $setting['kind'] ) {
+			// Only the keys sent change, as in neve/appearance-update.
+			$current = SettingsManager::get_instance()->get( $setting['id'] );
+			$current = is_string( $current ) ? json_decode( $current, true ) : $current;
+			$value   = self::merge( $sent, is_array( $current ) ? $current : array() );
+			if ( $setting['json'] ) {
+				$value = wp_json_encode( $value );
+			}
+		}
+
+		$sanitized = $ability->sanitize_component_value( $setting['callback'], $value, ! in_array( $setting['callback'], self::TEXT_CALLBACKS, true ) );
+		if ( null === $sanitized ) {
+			return $refused;
+		}
+
+		return array(
+			'ok'       => true,
+			'value'    => $sanitized,
+			'adjusted' => ! self::keeps( $sent, self::for_reply( $setting, $sanitized ) ),
+		);
+	}
+
+	/**
+	 * The ability and field that write a theme mod instead, or '' when the component settings do.
+	 *
+	 * @param string $id Theme mod key.
+	 * @return string
+	 */
+	public static function owner( $id ) {
+		if ( isset( self::OWNED_ELSEWHERE[ $id ] ) ) {
+			return self::OWNED_ELSEWHERE[ $id ];
+		}
+
+		/** This filter is documented in inc/abilities/site_set_theme_mod.php */
+		$allowlist = (array) apply_filters( 'neve_abilities_theme_mod_allowlist', Site_Set_Theme_Mod::ALLOWLIST );
+
+		return in_array( $id, $allowlist, true ) ? 'neve/site-set-theme-mod' : '';
+	}
+
+	/**
+	 * A value as a caller reads it: objects decoded (null when none is stored, so the theme's default applies), and the slashes wp_filter_nohtml_kses() adds removed.
+	 *
+	 * @param array<string, mixed> $setting A catalogue entry.
+	 * @param mixed                $value   Stored value.
+	 * @return mixed
+	 */
+	public static function for_reply( array $setting, $value ) {
+		if ( 'object' === $setting['kind'] ) {
+			$decoded = is_string( $value ) ? json_decode( $value, true ) : $value;
+
+			return is_array( $decoded ) ? $decoded : null;
+		}
+		if ( 'boolean' === $setting['kind'] ) {
+			return (bool) $value;
+		}
+		if ( 'wp_filter_nohtml_kses' === $setting['callback'] && is_string( $value ) ) {
+			return stripslashes( $value );
+		}
+
+		return $value;
+	}
+
+	/**
+	 * Whether a registered setting holds a value an ability may write.
+	 *
+	 * @param array<string, mixed> $args Setting arguments.
+	 * @return bool
+	 */
+	private static function holds_a_value( array $args ) {
+		if ( empty( $args['sanitize_callback'] ) || ! is_callable( $args['sanitize_callback'] ) ) {
+			return false;
+		}
+		$type = isset( $args['type'] ) && is_string( $args['type'] ) ? ltrim( $args['type'], '\\' ) : '';
+
+		return ! in_array( $type, self::UI_ONLY_TYPES, true );
+	}
+
+	/**
+	 * The kind of value a setting takes: boolean, number, object or string.
+	 *
+	 * @param array<string, mixed> $args Setting arguments.
+	 * @return string
+	 */
+	private static function kind( array $args ) {
+		$default = isset( $args['default'] ) ? $args['default'] : '';
+		$type    = isset( $args['type'] ) && is_string( $args['type'] ) ? $args['type'] : '';
+
+		if ( 'neve_toggle_control' === $type ) {
+			return 'boolean';
+		}
+		if ( is_array( $default ) || self::is_json_object( $default ) || in_array( $args['sanitize_callback'], self::OBJECT_CALLBACKS, true ) ) {
+			return 'object';
+		}
+		if ( is_int( $default ) || is_float( $default ) ) {
+			return 'number';
+		}
+
+		return 'string';
+	}
+
+	/**
+	 * Whether a choice setting's value, or each device's value of a responsive one, is one of its choices.
+	 *
+	 * @param array<string, mixed> $setting A catalogue entry.
+	 * @param mixed                $sent    The value as sent, after the kind check.
+	 * @return bool
+	 */
+	private static function within_choices( array $setting, $sent ) {
+		if ( empty( $setting['choices'] ) ) {
+			return true;
+		}
+
+		$values = is_array( $sent ) ? $sent : array( $sent );
+		foreach ( $values as $value ) {
+			if ( ! is_string( $value ) || ! in_array( $value, $setting['choices'], true ) ) {
+				return false;
+			}
+		}
+
+		return true;
+	}
+
+	/**
+	 * Recursive merge of the sent keys over the current value.
+	 *
+	 * @param array<mixed> $sent    Sent value.
+	 * @param array<mixed> $current Current value.
+	 * @return array<mixed>
+	 */
+	private static function merge( array $sent, array $current ) {
+		foreach ( $sent as $key => $value ) {
+			$current[ $key ] = is_array( $value ) && isset( $current[ $key ] ) && is_array( $current[ $key ] ) ? self::merge( $value, $current[ $key ] ) : $value;
+		}
+
+		return $current;
+	}
+
+	/**
+	 * Whether the saved value still holds everything that was sent, ignoring how text is encoded and how numbers are typed.
+	 *
+	 * @param mixed $sent  Sent value.
+	 * @param mixed $saved Saved value, as for_reply() gives it.
+	 * @return bool
+	 */
+	private static function keeps( $sent, $saved ) {
+		if ( is_array( $sent ) ) {
+			if ( ! is_array( $saved ) ) {
+				return false;
+			}
+			foreach ( $sent as $key => $value ) {
+				if ( ! array_key_exists( $key, $saved ) || ! self::keeps( $value, $saved[ $key ] ) ) {
+					return false;
+				}
+			}
+
+			return true;
+		}
+		if ( is_bool( $sent ) || is_bool( $saved ) ) {
+			return (bool) $sent === (bool) $saved;
+		}
+		if ( is_numeric( $sent ) && is_numeric( $saved ) ) {
+			return (float) $sent === (float) $saved;
+		}
+		if ( is_string( $sent ) && is_string( $saved ) ) {
+			return html_entity_decode( $sent, ENT_QUOTES ) === html_entity_decode( $saved, ENT_QUOTES );
+		}
+
+		return $sent === $saved;
+	}
+
+	/**
+	 * Whether a value is a JSON object or array in text.
+	 *
+	 * @param mixed $value Value.
+	 * @return bool
+	 */
+	private static function is_json_object( $value ) {
+		return is_string( $value ) && is_array( json_decode( $value, true ) );
+	}
+}

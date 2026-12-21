@@ -38,7 +38,7 @@ class Footer_Configure extends Abstract_Ability {
 	 */
 	protected function get_description() {
 		/* translators: Keep "header-list-components" and "builder=footer" untranslated; they are an ability name and a parameter. */
-		return __( 'Place or remove footer components, style rows and edit the copyright (Pro). Get component ids from header-list-components (builder=footer).', 'neve' );
+		return __( 'Place or remove footer components, change their settings (menu colors, alignment, spacing), style rows and edit the copyright (Pro). Get component ids and setting keys from header-list-components (builder=footer).', 'neve' );
 	}
 
 	/**
@@ -59,13 +59,14 @@ class Footer_Configure extends Abstract_Ability {
 		return array(
 			'type'       => 'object',
 			'properties' => array(
-				'place'     => array(
+				'place'      => array(
 					'type'        => 'array',
 					'description' => 'Components to place.',
 					'items'       => array(
-						'type'       => 'object',
-						'required'   => array( 'component', 'row', 'slot' ),
-						'properties' => array(
+						'type'                 => 'object',
+						'required'             => array( 'component', 'row', 'slot' ),
+						'additionalProperties' => false,
+						'properties'           => array(
 							'component' => array( 'type' => 'string' ),
 							'row'       => array(
 								'type' => 'string',
@@ -83,7 +84,7 @@ class Footer_Configure extends Abstract_Ability {
 						),
 					),
 				),
-				'remove'    => array(
+				'remove'     => array(
 					'type'        => 'array',
 					'description' => 'Components to remove.',
 					'items'       => array(
@@ -98,7 +99,7 @@ class Footer_Configure extends Abstract_Ability {
 						),
 					),
 				),
-				'row_style' => array(
+				'row_style'  => array(
 					'type'        => 'array',
 					'description' => 'Per-row styling.',
 					'items'       => array(
@@ -121,11 +122,12 @@ class Footer_Configure extends Abstract_Ability {
 						),
 					),
 				),
-				'copyright' => array(
+				'components' => $this->components_schema(),
+				'copyright'  => array(
 					'type'        => 'string',
 					'description' => 'Footer copyright text (Pro).',
 				),
-				'dry_run'   => array(
+				'dry_run'    => array(
 					'type'        => 'boolean',
 					'description' => 'Preview the resulting layout without saving.',
 					'default'     => false,
@@ -143,6 +145,11 @@ class Footer_Configure extends Abstract_Ability {
 			'properties' => array(
 				'layout_summary' => array(
 					'type'                 => 'object',
+					'additionalProperties' => true,
+				),
+				'components'     => array(
+					'type'                 => 'object',
+					'description'          => 'The settings sent, by component and key, as saved.',
 					'additionalProperties' => true,
 				),
 				'warnings'       => array(
@@ -225,14 +232,24 @@ class Footer_Configure extends Abstract_Ability {
 			}
 		}
 
+		$components = array();
+		if ( ! empty( $input['components'] ) && is_array( $input['components'] ) ) {
+			$components = $this->apply_components( $builder, $input['components'], $layout, $dry_run, $warnings );
+		}
+
 		if ( ! $dry_run ) {
 			set_theme_mod( $this->layout_mod( 'footer' ), wp_json_encode( $layout ) );
 		}
 
-		return array(
+		$result = array(
 			'layout_summary' => array( 'rows' => $this->summarize( $layout ) ),
 			'warnings'       => $warnings,
 		);
+		if ( ! empty( $components ) ) {
+			$result['components'] = $components;
+		}
+
+		return $result;
 	}
 
 	/**
