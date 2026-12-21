@@ -169,7 +169,7 @@ class Header_Configure extends Abstract_Ability {
 	protected function run( array $input ) {
 		$builder = $this->get_builder( 'header' );
 		if ( null === $builder ) {
-			return $this->error( 'hfg_unavailable', __( 'The header/footer builder is not available.', 'neve' ), 501 );
+			return $this->error( 'hfg_unavailable', 'The header/footer builder is not available.', 501 );
 		}
 
 		$warnings = array();
@@ -196,8 +196,7 @@ class Header_Configure extends Abstract_Ability {
 				}
 				if ( ! in_array( $entry['component'], $valid, true ) ) {
 					$warnings[] = sprintf(
-						/* translators: %s: component id */
-						__( 'Unknown component "%s"; skipped.', 'neve' ),
+						'Unknown component "%s"; skipped.',
 						$entry['component']
 					);
 					continue;

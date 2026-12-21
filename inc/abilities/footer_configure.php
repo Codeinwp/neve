@@ -166,7 +166,7 @@ class Footer_Configure extends Abstract_Ability {
 	protected function run( array $input ) {
 		$builder = $this->get_builder( 'footer' );
 		if ( null === $builder ) {
-			return $this->error( 'hfg_unavailable', __( 'The header/footer builder is not available.', 'neve' ), 501 );
+			return $this->error( 'hfg_unavailable', 'The header/footer builder is not available.', 501 );
 		}
 
 		$warnings = array();
@@ -190,8 +190,7 @@ class Footer_Configure extends Abstract_Ability {
 				}
 				if ( ! in_array( $entry['component'], $valid, true ) ) {
 					$warnings[] = sprintf(
-						/* translators: %s: component id */
-						__( 'Unknown component "%s"; skipped.', 'neve' ),
+						'Unknown component "%s"; skipped.',
 						$entry['component']
 					);
 					continue;
@@ -225,8 +224,7 @@ class Footer_Configure extends Abstract_Ability {
 			}
 			if ( ! $this->layout_has_component( $layout, 'footer_copyright' ) ) {
 				$warnings[] = sprintf(
-					/* translators: %s: component id */
-					__( 'Copyright saved, but it won\'t show until %s is placed in a footer row.', 'neve' ),
+					'Copyright saved, but it won\'t show until %s is placed in a footer row.',
 					'footer_copyright'
 				);
 			}

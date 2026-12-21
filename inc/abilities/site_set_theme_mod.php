@@ -161,8 +161,7 @@ class Site_Set_Theme_Mod extends Abstract_Ability {
 		if ( ! in_array( $key, $this->allowlist(), true ) ) {
 			return $this->validation_issue(
 				'key_not_allowed',
-				/* translators: %s: input field name */
-				sprintf( __( 'Invalid value for "%s".', 'neve' ), 'key' ),
+				sprintf( 'Invalid value for "%s".', 'key' ),
 				'key'
 			);
 		}
@@ -171,8 +170,7 @@ class Site_Set_Theme_Mod extends Abstract_Ability {
 			if ( ! array_key_exists( 'value', $input ) ) {
 				return $this->validation_issue(
 					'missing_value',
-					/* translators: %s: input field name */
-					sprintf( __( 'Invalid value for "%s".', 'neve' ), 'value' ),
+					sprintf( 'Invalid value for "%s".', 'value' ),
 					'value'
 				);
 			}
@@ -184,8 +182,7 @@ class Site_Set_Theme_Mod extends Abstract_Ability {
 			if ( null === $value ) {
 				return $this->validation_issue(
 					'invalid_value',
-					/* translators: %s: input field name */
-					sprintf( __( 'Invalid value for "%s".', 'neve' ), 'value' ),
+					sprintf( 'Invalid value for "%s".', 'value' ),
 					'value'
 				);
 			}

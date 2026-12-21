@@ -136,7 +136,7 @@ class Header_List_Components extends Abstract_Ability {
 		$builder_id = isset( $input['builder'] ) ? $input['builder'] : 'header';
 
 		if ( ! class_exists( '\HFG\Main' ) ) {
-			return $this->error( 'hfg_unavailable', __( 'The header/footer builder is not available.', 'neve' ), 501 );
+			return $this->error( 'hfg_unavailable', 'The header/footer builder is not available.', 501 );
 		}
 
 		$builder = \HFG\Main::get_instance()->get_builder( $builder_id );
