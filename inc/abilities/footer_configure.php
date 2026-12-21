@@ -38,7 +38,9 @@ class Footer_Configure extends Abstract_Ability {
 	 */
 	protected function get_description() {
 		/* translators: Keep "header-list-components" and "builder=footer" untranslated; they are an ability name and a parameter. */
-		return __( 'Place or remove footer components, change their settings (menu colors, alignment, spacing), style rows and edit the copyright (Pro). Get component ids and setting keys from header-list-components (builder=footer).', 'neve' );
+		return __( 'Place or remove footer components, style rows and edit the copyright (Pro). Get component ids from header-list-components (builder=footer).', 'neve' )
+			// Read by agents only, so not translated.
+			. ' Also changes component settings (menu colors, alignment, spacing) through "components"; header-list-components lists their keys.';
 	}
 
 	/**

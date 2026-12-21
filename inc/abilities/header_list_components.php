@@ -41,7 +41,9 @@ class Header_List_Components extends Abstract_Ability {
 	 */
 	protected function get_description() {
 		/* translators: Keep "header-configure" and "footer-configure" untranslated; they are ability names. */
-		return __( 'List the header or footer builder components, their rows/slots, current placement and settings. Call this before header-configure or footer-configure to get valid component ids and setting keys.', 'neve' );
+		return __( 'List the header or footer builder components, their rows/slots and current placement. Call this before header-configure or footer-configure to get valid component ids.', 'neve' )
+			// Read by agents only, so not translated.
+			. ' Each component also lists its setting keys; pass "component" to get their current values too.';
 	}
 
 	/**
