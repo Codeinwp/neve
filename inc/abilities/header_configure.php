@@ -37,7 +37,9 @@ class Header_Configure extends Abstract_Ability {
 	 */
 	protected function get_description() {
 		/* translators: Keep "header-list-components" untranslated; it is an ability name. */
-		return __( 'Place or remove header components, change their settings (button link and text, custom HTML, search placeholder, colors, spacing), style rows and toggle sticky/transparent header. Get component ids and setting keys from header-list-components first.', 'neve' );
+		return __( 'Place or remove header components, style rows and toggle sticky/transparent header. Get component ids from header-list-components first.', 'neve' )
+			// Read by agents only, so not translated.
+			. ' Also changes component settings (button link and text, custom HTML, search placeholder, colors, spacing) through "components"; header-list-components lists their keys.';
 	}
 
 	/**
