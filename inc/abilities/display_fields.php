@@ -357,7 +357,7 @@ class Display_Fields {
 	 */
 	public static function prepare_group( $group, array $input ) {
 		if ( 'shop' === $group && ! class_exists( 'WooCommerce', false ) ) {
-			return new WP_Error( 'neve_ability_woocommerce_required', __( 'The shop settings require WooCommerce to be active.', 'neve' ), array( 'status' => 400 ) );
+			return new WP_Error( 'neve_ability_woocommerce_required', 'The shop settings require WooCommerce to be active.', array( 'status' => 400 ) );
 		}
 
 		$fields = self::get_fields( $group );
@@ -367,16 +367,14 @@ class Display_Fields {
 			if ( ! isset( $fields[ $name ] ) ) {
 				if ( in_array( $name, self::PRO_FIELDS[ $group ], true ) ) {
 					return Abstract_Ability::pro_required_error(
-						/* translators: %s: input field name */
-						sprintf( __( 'The "%s" field requires Neve Pro.', 'neve' ), $group . '.' . $name ),
+						sprintf( 'The "%s" field requires Neve Pro.', $group . '.' . $name ),
 						$name
 					);
 				}
 
 				return new WP_Error(
 					'neve_ability_unknown_field',
-					/* translators: %s: input field name */
-					sprintf( __( 'Unknown field "%s".', 'neve' ), $group . '.' . $name ),
+					sprintf( 'Unknown field "%s".', $group . '.' . $name ),
 					array( 'status' => 400 )
 				);
 			}
@@ -409,8 +407,7 @@ class Display_Fields {
 	private static function sanitize_field( array $field, $value, $path ) {
 		$invalid = new WP_Error(
 			'neve_ability_invalid_value',
-			/* translators: %s: input field name */
-			sprintf( __( 'Invalid value for "%s".', 'neve' ), $path ),
+			sprintf( 'Invalid value for "%s".', $path ),
 			array( 'status' => 400 )
 		);
 
@@ -459,8 +456,7 @@ class Display_Fields {
 				foreach ( $value as $item ) {
 					if ( in_array( $item, $pro, true ) && ! defined( 'NEVE_PRO_VERSION' ) ) {
 						return Abstract_Ability::pro_required_error(
-							/* translators: %s: input field name */
-							sprintf( __( 'The "%s" field requires Neve Pro.', 'neve' ), $path . '.' . $item ),
+							sprintf( 'The "%s" field requires Neve Pro.', $path . '.' . $item ),
 							$item
 						);
 					}

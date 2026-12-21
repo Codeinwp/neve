@@ -291,7 +291,7 @@ class Appearance_Update extends Abstract_Ability {
 		if ( isset( $input['identity'] ) && is_array( $input['identity'] ) ) {
 			$needs_options = isset( $input['identity']['blogname'] ) || isset( $input['identity']['blogdescription'] );
 			if ( $needs_options && ! current_user_can( 'manage_options' ) ) {
-				return $this->error( 'forbidden', __( 'You do not have permission to perform this action.', 'neve' ), 403 );
+				return $this->error( 'forbidden', 'You do not have permission to perform this action.', 403 );
 			}
 		}
 
@@ -329,7 +329,7 @@ class Appearance_Update extends Abstract_Ability {
 		}
 
 		if ( empty( $updated ) ) {
-			return $this->error( 'no_changes', __( 'No recognized settings were provided.', 'neve' ) );
+			return $this->error( 'no_changes', 'No recognized settings were provided.' );
 		}
 
 		return array(
@@ -373,8 +373,7 @@ class Appearance_Update extends Abstract_Ability {
 				$updated[]               = 'neve_global_colors.activePalette';
 			} else {
 				$warnings[] = sprintf(
-					/* translators: %s: palette name */
-					__( 'Palette "%s" does not exist; active palette unchanged.', 'neve' ),
+					'Palette "%s" does not exist; active palette unchanged.',
 					$name
 				);
 			}
@@ -387,8 +386,7 @@ class Appearance_Update extends Abstract_Ability {
 			// requested changes would be silently dropped.
 			if ( ! isset( $global['palettes'][ $active ]['colors'] ) ) {
 				$warnings[] = sprintf(
-					/* translators: %s: active palette name */
-					__( 'Palette "%s" has no editable colors; colors unchanged.', 'neve' ),
+					'Palette "%s" has no editable colors; colors unchanged.',
 					$active
 				);
 			} else {
@@ -398,8 +396,7 @@ class Appearance_Update extends Abstract_Ability {
 					}
 					if ( ! is_string( $value ) || ! preg_match( '/^[\s\p{Z}]*(#[0-9a-fA-F]{6})[\s\p{Z}]*$/u', $value, $match ) ) {
 						$warnings[] = sprintf(
-							/* translators: %s: color key */
-							__( 'Skipped "%s": palette entries must be 6-digit hex colors.', 'neve' ),
+							'Skipped "%s": palette entries must be 6-digit hex colors.',
 							$friendly
 						);
 						continue;
@@ -555,8 +552,7 @@ class Appearance_Update extends Abstract_Ability {
 					$appearance[ $key ] = $sanitized;
 				} else {
 					$warnings[] = sprintf(
-						/* translators: 1: input field path, e.g. buttons.primary.background, 2: example CSS variable */
-						__( 'Skipped "%1$s": use a CSS color or a Neve palette var like %2$s.', 'neve' ),
+						'Skipped "%1$s": use a CSS color or a Neve palette var like %2$s.',
 						'buttons.' . $group . '.' . $path,
 						'var(--nv-primary-accent)'
 					);
@@ -586,16 +582,22 @@ class Appearance_Update extends Abstract_Ability {
 				$updated[] = 'custom_logo';
 			} else {
 				$warnings[] = sprintf(
-					/* translators: %s: input field name */
-					__( '%s does not reference an existing media item; logo unchanged.', 'neve' ),
+					'%s does not reference an existing media item; logo unchanged.',
 					'logo_media_id'
 				);
 			}
 		}
 
 		if ( isset( $identity['display_site_title'] ) ) {
-			set_theme_mod( 'logo_display', $identity['display_site_title'] ? 'logoTitle' : 'logo' );
-			$updated[] = 'logo_display';
+			$show_title = $identity['display_site_title'];
+			set_theme_mod( 'logo_show_title', $show_title ? 1 : 0 );
+			$updated[] = 'logo_show_title';
+
+			$display = get_theme_mod( 'logo_display', 'default' );
+			if ( 'logo' === $display || ( $show_title && 'default' === $display ) ) {
+				set_theme_mod( 'logo_display', $show_title ? 'logoTitle' : 'default' );
+				$updated[] = 'logo_display';
+			}
 		}
 
 		if ( isset( $identity['display_tagline'] ) ) {

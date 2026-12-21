@@ -73,12 +73,13 @@ jobs:
     permissions:
       id-token: write
       contents: read
-    uses: Codeinwp/action-store-release/.github/workflows/publish-release.yml@c9321bfb9a15fb10cb7f0db3468c75f908c25e67 # main 2026-11-24, sends the publisher OIDC token
+    uses: Codeinwp/action-store-release/.github/workflows/publish-release.yml@4827d9a066dfed0c21bb1c22f56410edc91b7d1c # main, announces releases to the store
     with:
       product: neve
       type: theme
       version: ${{ needs.deploy.outputs.build_version }}
       artifact-name: release-files
+      notify-store: true
 
   # Uploads to S3 only after the catalog holds the release: the legacy
   # ingest then finds the signed record with the same bytes and adds nothing.
@@ -117,21 +118,3 @@ jobs:
           AWS_REGION: "us-west-1" # optional: defaults to us-east-1
           SOURCE_DIR: "artifact" # optional: defaults to entire repository
           DEST_DIR: ${{ secrets.AWS_PRODUCTS_FOLDER }}/$BUILD_NAME/$BUILD_VERSION
-
-  # The store offers a version only once the catalog holds it: sites with
-  # signed updates verify every offered version against the catalog, so an
-  # earlier offer fails their updates. A failed publish leaves the store on
-  # the previous version until the release is rerun.
-  store:
-    name: Send update to the store
-    needs: [deploy, upload]
-    runs-on: ubuntu-latest
-    steps:
-      - name: Send update to the store
-        env:
-          PRODUCT_ID: ${{ secrets.THEMEISLE_ID }}
-          AUTH_TOKEN: ${{ secrets.THEMEISLE_AUTH }}
-          STORE_URL: ${{ secrets.THEMEISLE_STORE_URL }}
-          GITHUB_TOKEN: ${{ secrets.BOT_TOKEN }}
-          BUILD_VERSION: ${{ needs.deploy.outputs.tag }}
-        uses: Codeinwp/action-store-release@main

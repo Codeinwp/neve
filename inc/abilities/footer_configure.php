@@ -38,7 +38,9 @@ class Footer_Configure extends Abstract_Ability {
 	 */
 	protected function get_description() {
 		/* translators: Keep "header-list-components" and "builder=footer" untranslated; they are an ability name and a parameter. */
-		return __( 'Place or remove footer components, style rows and edit the copyright (Pro). Get component ids from header-list-components (builder=footer).', 'neve' );
+		return __( 'Place or remove footer components, style rows and edit the copyright (Pro). Get component ids from header-list-components (builder=footer).', 'neve' )
+			// Read by agents only, so not translated.
+			. ' Also changes component settings (menu colors, alignment, spacing) through "components"; header-list-components lists their keys.';
 	}
 
 	/**
@@ -59,13 +61,14 @@ class Footer_Configure extends Abstract_Ability {
 		return array(
 			'type'       => 'object',
 			'properties' => array(
-				'place'     => array(
+				'place'      => array(
 					'type'        => 'array',
 					'description' => 'Components to place.',
 					'items'       => array(
-						'type'       => 'object',
-						'required'   => array( 'component', 'row', 'slot' ),
-						'properties' => array(
+						'type'                 => 'object',
+						'required'             => array( 'component', 'row', 'slot' ),
+						'additionalProperties' => false,
+						'properties'           => array(
 							'component' => array( 'type' => 'string' ),
 							'row'       => array(
 								'type' => 'string',
@@ -83,7 +86,7 @@ class Footer_Configure extends Abstract_Ability {
 						),
 					),
 				),
-				'remove'    => array(
+				'remove'     => array(
 					'type'        => 'array',
 					'description' => 'Components to remove.',
 					'items'       => array(
@@ -98,7 +101,7 @@ class Footer_Configure extends Abstract_Ability {
 						),
 					),
 				),
-				'row_style' => array(
+				'row_style'  => array(
 					'type'        => 'array',
 					'description' => 'Per-row styling.',
 					'items'       => array(
@@ -121,11 +124,12 @@ class Footer_Configure extends Abstract_Ability {
 						),
 					),
 				),
-				'copyright' => array(
+				'components' => $this->components_schema(),
+				'copyright'  => array(
 					'type'        => 'string',
 					'description' => 'Footer copyright text (Pro).',
 				),
-				'dry_run'   => array(
+				'dry_run'    => array(
 					'type'        => 'boolean',
 					'description' => 'Preview the resulting layout without saving.',
 					'default'     => false,
@@ -145,6 +149,11 @@ class Footer_Configure extends Abstract_Ability {
 					'type'                 => 'object',
 					'additionalProperties' => true,
 				),
+				'components'     => array(
+					'type'                 => 'object',
+					'description'          => 'The settings sent, by component and key, as saved.',
+					'additionalProperties' => true,
+				),
 				'warnings'       => array(
 					'type'  => 'array',
 					'items' => array( 'type' => 'string' ),
@@ -159,7 +168,7 @@ class Footer_Configure extends Abstract_Ability {
 	protected function run( array $input ) {
 		$builder = $this->get_builder( 'footer' );
 		if ( null === $builder ) {
-			return $this->error( 'hfg_unavailable', __( 'The header/footer builder is not available.', 'neve' ), 501 );
+			return $this->error( 'hfg_unavailable', 'The header/footer builder is not available.', 501 );
 		}
 
 		$warnings = array();
@@ -183,8 +192,7 @@ class Footer_Configure extends Abstract_Ability {
 				}
 				if ( ! in_array( $entry['component'], $valid, true ) ) {
 					$warnings[] = sprintf(
-						/* translators: %s: component id */
-						__( 'Unknown component "%s"; skipped.', 'neve' ),
+						'Unknown component "%s"; skipped.',
 						$entry['component']
 					);
 					continue;
@@ -218,20 +226,24 @@ class Footer_Configure extends Abstract_Ability {
 			}
 			if ( ! $this->layout_has_component( $layout, 'footer_copyright' ) ) {
 				$warnings[] = sprintf(
-					/* translators: %s: component id */
-					__( 'Copyright saved, but it won\'t show until %s is placed in a footer row.', 'neve' ),
+					'Copyright saved, but it won\'t show until %s is placed in a footer row.',
 					'footer_copyright'
 				);
 			}
 		}
 
+		$components = $this->apply_components( $builder, $input, $layout, $dry_run, $warnings );
+
 		if ( ! $dry_run ) {
 			set_theme_mod( $this->layout_mod( 'footer' ), wp_json_encode( $layout ) );
 		}
 
-		return array(
-			'layout_summary' => array( 'rows' => $this->summarize( $layout ) ),
-			'warnings'       => $warnings,
+		return array_merge(
+			array(
+				'layout_summary' => array( 'rows' => $this->summarize( $layout ) ),
+				'warnings'       => $warnings,
+			),
+			$components
 		);
 	}
 
