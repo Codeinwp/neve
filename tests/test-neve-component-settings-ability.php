@@ -253,6 +253,30 @@ class TestNeveComponentSettingsAbility extends WP_UnitTestCase {
 	}
 
 	/**
+	 * In a dry run, which stores nothing, a later entry for the same object setting still builds on the earlier one.
+	 */
+	public function test_a_dry_run_keeps_every_entry_for_one_setting(): void {
+		$result = $this->configure_header(
+			array(
+				array(
+					'component' => 'button_base',
+					'settings'  => array( 'component_padding' => array( 'desktop' => array( 'top' => 30 ) ) ),
+				),
+				array(
+					'component' => 'button_base',
+					'settings'  => array( 'component_padding' => array( 'desktop' => array( 'right' => 40 ) ) ),
+				),
+			),
+			array( 'dry_run' => true )
+		);
+
+		$reply = $result['components']['button_base']['component_padding'];
+		$this->assertEquals( 30, $reply['desktop']['top'] );
+		$this->assertEquals( 40, $reply['desktop']['right'] );
+		$this->assertFalse( get_theme_mod( 'button_base_component_padding' ) );
+	}
+
+	/**
 	 * A number setting takes a number, not numeric text.
 	 */
 	public function test_a_number_setting_takes_a_number(): void {
@@ -535,6 +559,84 @@ class TestNeveComponentSettingsAbility extends WP_UnitTestCase {
 		$this->assertArrayNotHasKey( 'test_icon', $catalogue );
 		$this->assertFalse( get_theme_mod( 'button_base_test_icon' ) );
 		$this->assertSame( array( 'Unknown setting "test_icon" of component "button_base"; skipped. header-list-components lists its settings.' ), $result['warnings'] );
+	}
+
+	/**
+	 * Radio buttons whose control saves a custom icon beside its value (Neve Pro's palette switch) take "custom", and the
+	 * custom icon is a setting of its own; without that companion "custom" is refused.
+	 */
+	public function test_a_custom_icon_is_offered_only_where_the_control_saves_one(): void {
+		$registry = $this->save_registry();
+		// As neve_kses_svg() writes it, so the save changes nothing.
+		$svg      = '<svg viewbox="0 0 10 10"><path d="M0 0h10v10z" /></svg>';
+
+		try {
+			$manager = SettingsManager::get_instance();
+			$manager->add(
+				array(
+					'id'                => 'plain_icon',
+					'group'             => 'button_base',
+					'tab'               => SettingsManager::TAB_GENERAL,
+					'type'              => '\\Neve\\Customizer\\Controls\\React\\Radio_Buttons',
+					'sanitize_callback' => 'wp_filter_nohtml_kses',
+					'default'           => 'contrast',
+					'options'           => array( 'is_for' => 'palette_switch' ),
+				)
+			);
+			$manager->add(
+				array(
+					'id'                => 'own_icon',
+					'group'             => 'button_base',
+					'tab'               => SettingsManager::TAB_GENERAL,
+					'type'              => '\\Neve\\Customizer\\Controls\\React\\Radio_Buttons',
+					'sanitize_callback' => 'wp_filter_nohtml_kses',
+					'default'           => 'contrast',
+					'options'           => array( 'is_for' => 'palette_switch' ),
+					'settings'          => array(
+						'default' => 'button_base_own_icon',
+						'custom'  => 'button_base_own_icon_custom',
+					),
+					'setting_custom'    => array(
+						'transport'         => 'postbutton_base',
+						'sanitize_callback' => 'neve_kses_svg',
+						'default'           => '',
+					),
+				)
+			);
+
+			$catalogue = Component_Settings::catalogue( 'button_base' );
+			$result    = $this->configure_header(
+				array(
+					array(
+						'component' => 'button_base',
+						'settings'  => array(
+							'plain_icon'      => 'custom',
+							'own_icon'        => 'custom',
+							'own_icon_custom' => $svg,
+						),
+					),
+				)
+			);
+			$stored = array(
+				'plain_icon'      => get_theme_mod( 'button_base_plain_icon' ),
+				'own_icon'        => get_theme_mod( 'button_base_own_icon' ),
+				'own_icon_custom' => get_theme_mod( 'button_base_own_icon_custom' ),
+			);
+		} finally {
+			$this->restore_registry( $registry );
+			foreach ( array( 'button_base_plain_icon', 'button_base_own_icon', 'button_base_own_icon_custom' ) as $mod ) {
+				remove_theme_mod( $mod );
+			}
+		}
+
+		$this->assertNotContains( 'custom', $catalogue['plain_icon']['choices'] );
+		$this->assertContains( 'custom', $catalogue['own_icon']['choices'] );
+		$this->assertSame( 'button_base_own_icon_custom', $catalogue['own_icon_custom']['id'] );
+		$this->assertSame( 'neve_kses_svg', $catalogue['own_icon_custom']['callback'] );
+		$this->assertFalse( $stored['plain_icon'] );
+		$this->assertSame( 'custom', $stored['own_icon'] );
+		$this->assertSame( $svg, $stored['own_icon_custom'] );
+		$this->assertSame( array( 'Invalid value for "components.button_base.plain_icon".' ), $result['warnings'] );
 	}
 
 	/**

@@ -114,6 +114,22 @@ class Component_Settings {
 				'choices'  => $choices,
 				'set_with' => self::owner( $id ),
 			);
+
+			foreach ( self::companions( $args ) as $companion_id => $companion ) {
+				$companion_key = 0 === strpos( $companion_id, $prefix ) ? substr( $companion_id, strlen( $prefix ) ) : $companion_id;
+
+				$out[ $companion_key ] = array(
+					'id'       => $companion_id,
+					'label'    => $out[ $key ]['label'] . ': ' . __( 'Custom SVG', 'neve' ),
+					'tab'      => $out[ $key ]['tab'],
+					'kind'     => self::kind( $companion ),
+					'json'     => false,
+					'default'  => $companion['default'],
+					'callback' => $companion['sanitize_callback'],
+					'choices'  => array(),
+					'set_with' => self::owner( $companion_id ),
+				);
+			}
 		}
 
 		return $out;
@@ -140,10 +156,11 @@ class Component_Settings {
 	 * @param Abstract_Ability     $ability The ability, for its shared sanitizers.
 	 * @param array<string, mixed> $setting A catalogue entry.
 	 * @param mixed                $sent    The value as sent.
+	 * @param array<string, mixed> $earlier Values earlier entries of the same call gave settings, by theme mod key; an object merges onto its own.
 	 * @phpstan-param Setting $setting
 	 * @return array{ok: bool, value?: mixed, adjusted?: bool} The value to store, and whether the theme changed what was sent; ok false when it is refused.
 	 */
-	public static function prepare( Abstract_Ability $ability, array $setting, $sent ) {
+	public static function prepare( Abstract_Ability $ability, array $setting, $sent, array $earlier = array() ) {
 		$refused = array( 'ok' => false );
 
 		switch ( $setting['kind'] ) {
@@ -177,8 +194,9 @@ class Component_Settings {
 
 		$value = $sent;
 		if ( 'object' === $setting['kind'] ) {
-			// Read past Neve's request cache of theme mods (Mods::get()), which an earlier write of this call does not clear.
-			$current = get_theme_mod( $setting['id'], $setting['default'] );
+			// An earlier entry of this call comes first: a dry run stores nothing, and Neve's request cache of theme mods
+			// (Mods::get()) does not see a write, so the stored value is read past it.
+			$current = array_key_exists( $setting['id'], $earlier ) ? $earlier[ $setting['id'] ] : get_theme_mod( $setting['id'], $setting['default'] );
 			$current = is_string( $current ) ? json_decode( $current, true ) : $current;
 			$current = is_array( $current ) ? $current : array();
 			// The Customizer's sanitizers keep any shape, and the CSS built from a value of another shape warns on every page view.
@@ -272,7 +290,16 @@ class Component_Settings {
 
 		// Radio buttons named for a set take their options from the script, whatever "choices" holds.
 		if ( ! empty( $options['is_for'] ) ) {
-			return isset( self::RADIO_CHOICES[ $options['is_for'] ] ) ? self::RADIO_CHOICES[ $options['is_for'] ] : null;
+			if ( ! isset( self::RADIO_CHOICES[ $options['is_for'] ] ) ) {
+				return null;
+			}
+			$choices = self::RADIO_CHOICES[ $options['is_for'] ];
+			// The script adds a "custom" option when the control saves a custom icon beside its value (Neve Pro's palette switch).
+			if ( ! empty( $args['settings']['custom'] ) ) {
+				$choices[] = 'custom';
+			}
+
+			return $choices;
 		}
 		$field = 'Neve\Customizer\Controls\React\Inline_Select' === $type ? 'options' : 'choices';
 		if ( isset( $options[ $field ] ) && is_array( $options[ $field ] ) ) {
@@ -280,6 +307,37 @@ class Component_Settings {
 		}
 
 		return array();
+	}
+
+	/**
+	 * The settings a control saves beside its own value, by theme mod key, with their arguments: the Customizer registers them
+	 * from the control's "settings" and "setting_<name>" arguments (HFG\Core\Settings\Manager), with the same fallbacks.
+	 *
+	 * @param array<string, mixed> $args Setting arguments.
+	 * @return array<string, array{default: mixed, sanitize_callback: callable}>
+	 */
+	private static function companions( array $args ) {
+		if ( empty( $args['settings'] ) || ! is_array( $args['settings'] ) ) {
+			return array();
+		}
+
+		$out = array();
+		foreach ( $args['settings'] as $name => $id ) {
+			if ( 'default' === $name || ! is_string( $id ) || '' === $id ) {
+				continue;
+			}
+			$data     = isset( $args[ 'setting_' . $name ] ) && is_array( $args[ 'setting_' . $name ] ) ? $args[ 'setting_' . $name ] : array();
+			$callback = isset( $data['sanitize_callback'] ) ? $data['sanitize_callback'] : 'wp_filter_nohtml_kses';
+			if ( ! is_callable( $callback ) ) {
+				continue;
+			}
+			$out[ $id ] = array(
+				'default'           => isset( $data['default'] ) ? $data['default'] : '',
+				'sanitize_callback' => $callback,
+			);
+		}
+
+		return $out;
 	}
 
 	/**

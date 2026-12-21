@@ -250,6 +250,8 @@ trait Builder_Configure {
 		$entries = isset( $input['components'] ) && is_array( $input['components'] ) ? $input['components'] : array();
 		$valid   = $this->component_ids( $builder );
 		$saved   = array();
+		// The value each setting of this call will hold, so a later entry for the same setting builds on it, dry run or not.
+		$values = array();
 
 		foreach ( $entries as $entry ) {
 			if ( ! is_array( $entry ) || ! isset( $entry['component'] ) || ! is_string( $entry['component'] ) ) {
@@ -290,7 +292,7 @@ trait Builder_Configure {
 					continue;
 				}
 
-				$prepared = Component_Settings::prepare( $this, $setting, $sent );
+				$prepared = Component_Settings::prepare( $this, $setting, $sent, $values );
 				if ( ! $prepared['ok'] ) {
 					$warnings[] = sprintf(
 						/* translators: %s: input field name */
@@ -300,6 +302,7 @@ trait Builder_Configure {
 					continue;
 				}
 
+				$values[ $setting['id'] ] = $prepared['value'];
 				if ( ! $dry_run ) {
 					set_theme_mod( $setting['id'], $prepared['value'] );
 				}
