@@ -113,11 +113,12 @@ class TestNeveComponentSettingsAbility extends WP_UnitTestCase {
 	 * Custom HTML keeps allowed markup, and the reply names a value the theme changed on save.
 	 */
 	public function test_custom_html_is_sanitized_and_a_changed_value_is_named(): void {
+		$sent   = '<p><strong>Call us</strong></p><script>alert(1)</script>';
 		$result = $this->configure_header(
 			array(
 				array(
 					'component' => 'custom_html',
-					'settings'  => array( 'content' => '<p><strong>Call us</strong></p><script>alert(1)</script>' ),
+					'settings'  => array( 'content' => $sent ),
 				),
 			),
 			array(
@@ -131,7 +132,10 @@ class TestNeveComponentSettingsAbility extends WP_UnitTestCase {
 			)
 		);
 
-		$this->assertSame( '<p><strong>Call us</strong></p>alert(1)', get_theme_mod( 'custom_html_content' ) );
+		// wp_kses_post() keeps the script's text up to WordPress 7.1 and drops it from 7.2.
+		$this->assertSame( wp_kses_post( $sent ), get_theme_mod( 'custom_html_content' ) );
+		$this->assertStringStartsWith( '<p><strong>Call us</strong></p>', get_theme_mod( 'custom_html_content' ) );
+		$this->assertStringNotContainsString( '<script', get_theme_mod( 'custom_html_content' ) );
 		$this->assertSame( array( 'The theme changed "components.custom_html.content" when saving it; "components" in the reply holds the saved value.' ), $result['warnings'] );
 	}
 
