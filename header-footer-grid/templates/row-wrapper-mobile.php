@@ -52,7 +52,7 @@ $menu_icon_class  = apply_filters( 'neve_menu_icon_classes', 'hamburger is-activ
 				<span class="hamburger-box <?php echo esc_attr( 'icon-' . $menu_icon ); ?>">
 					<?php
 					if ( $menu_icon === 'svg' ) {
-						echo neve_kses_svg( $menu_svg ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+						echo neve_decorative_svg( neve_kses_svg( $menu_svg ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 					} else {
 						?>
 						<span class="hamburger-inner"></span>
