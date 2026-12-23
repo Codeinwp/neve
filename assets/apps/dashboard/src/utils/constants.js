@@ -26,7 +26,7 @@ import {
 	LucideToyBrick,
 	LucideType,
 	LucideTypeOutline,
-} from 'lucide-react';
+} from './icons';
 
 export const NEVE_STORE = 'neve-dashboard';
 export const NEVE_HAS_VALID_PRO =

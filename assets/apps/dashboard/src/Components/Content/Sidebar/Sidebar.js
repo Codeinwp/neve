@@ -16,7 +16,7 @@ import Link from '../../Common/Link';
 import Toggle from '../../Common/Toggle';
 import Button from '../../Common/Button';
 import PluginsCard from './PluginsCard';
-import { LucideLoaderCircle, ArrowRight, BookOpen } from 'lucide-react';
+import { LoaderCircle, ArrowRight, BookOpen } from '../../../utils/icons';
 
 const ReviewCard = () => (
 	<Card title={__('Leave us a review', 'neve')}>
@@ -100,10 +100,7 @@ const ContributingCard = () => {
 					<div className="flex items-center gap-3">
 						{__('Allow Anonymous Tracking', 'neve')}
 						{loading && (
-							<LucideLoaderCircle
-								size={18}
-								className="animate-spin"
-							/>
+							<LoaderCircle size={18} className="animate-spin" />
 						)}
 					</div>
 				}

@@ -7,7 +7,7 @@ import {
 	LucideCheck,
 	LucideSettings,
 	LucideExternalLink,
-} from 'lucide-react';
+} from '../../utils/icons';
 
 import useLicenseData from '../../Hooks/useLicenseData';
 import Card from '../../Layout/Card';

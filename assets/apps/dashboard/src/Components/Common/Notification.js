@@ -9,7 +9,7 @@ import {
 	LucideCircleX,
 	LucideExternalLink,
 	LucideX,
-} from 'lucide-react';
+} from '../../utils/icons';
 import Card from '../../Layout/Card';
 import Button from './Button';
 import Tooltip from './Tooltip';

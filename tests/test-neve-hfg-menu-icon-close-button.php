@@ -230,6 +230,7 @@ class TestNeveHfgMenuIconCloseButton extends WP_UnitTestCase {
 		$this->assertStringContainsString( 'hamburger--svg', $button );
 		$this->assertStringContainsString( 'hamburger-box icon-svg', $button );
 		$this->assertStringContainsString( '<path d="M0 0h10v10H0z"', $button );
+		$this->assertStringContainsString( '<svg aria-hidden="true" focusable="false"', $button );
 		$this->assertStringNotContainsString( 'hamburger-inner', $button );
 	}
 

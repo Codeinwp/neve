@@ -3,7 +3,7 @@
 import apiFetch from '@wordpress/api-fetch';
 import { useState } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
-import { LucideLoaderCircle } from 'lucide-react';
+import { LoaderCircle } from '../../../utils/icons';
 import Notice from '../../Common/Notice';
 import Select from '../../Common/Select';
 import Toggle from '../../Common/Toggle';
@@ -85,10 +85,7 @@ const AccessRestriction = ({ optionData }) => {
 			afterTitle={
 				saving ? (
 					<div className="flex items-center gap-3 text-sm">
-						<LucideLoaderCircle
-							size={20}
-							className="animate-spin"
-						/>
+						<LoaderCircle size={20} className="animate-spin" />
 						<span>{__('Saving', 'neve')}...</span>
 					</div>
 				) : null

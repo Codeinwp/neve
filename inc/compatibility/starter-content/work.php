@@ -5,7 +5,7 @@
  * @package Neve\Compatibility\Starter_Content
  */
 
-$arrow = '<span class="folio-icon" style="color:#2563EB"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17L17 7M8 7h9v9"/></svg></span>';
+$arrow = '<span class="folio-icon" style="color:#2563EB"><svg aria-hidden="true" focusable="false" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17L17 7M8 7h9v9"/></svg></span>';
 
 $post_content = <<<'HTML'
 <!-- wp:group {"align":"full","backgroundColor":"nv-site-bg","className":"folio-hero","style":{"spacing":{"padding":{"top":"120px","bottom":"96px","left":"24px","right":"24px"}}},"layout":{"type":"constrained","contentSize":"820px"}} -->

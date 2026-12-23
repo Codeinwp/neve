@@ -1,5 +1,7 @@
 const VisibilityIcon = ({ size }) => (
 	<svg
+		aria-hidden="true"
+		focusable="false"
 		xmlns="http://www.w3.org/2000/svg"
 		width={size}
 		height={size}
@@ -18,6 +20,8 @@ const VisibilityIcon = ({ size }) => (
 
 const HiddenIcon = ({ size }) => (
 	<svg
+		aria-hidden="true"
+		focusable="false"
 		xmlns="http://www.w3.org/2000/svg"
 		width={size}
 		height={size}

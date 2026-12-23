@@ -6,7 +6,7 @@ import {
 	LucideCircleCheck,
 	LucideCircleX,
 	LucideInfo,
-} from 'lucide-react';
+} from '../../utils/icons';
 import TransitionInOut from './TransitionInOut';
 
 const Toast = ({ message, dismiss, time, type = 'info', className }) => {

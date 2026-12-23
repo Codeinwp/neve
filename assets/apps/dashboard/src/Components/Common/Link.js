@@ -1,6 +1,6 @@
 import { __ } from '@wordpress/i18n';
 
-import { LucideExternalLink } from 'lucide-react';
+import { LucideExternalLink } from '../../utils/icons';
 import cn from 'classnames';
 
 export default ({ text, url, isExternal, className }) => {

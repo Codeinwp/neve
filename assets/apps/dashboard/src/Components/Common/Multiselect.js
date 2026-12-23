@@ -1,7 +1,7 @@
 import { useRef, useState, useEffect } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
 import cn from 'classnames';
-import { Check, ChevronDown } from 'lucide-react';
+import { LucideCheck, LucideChevronDown } from '../../utils/icons';
 
 const MultiSelect = ({ value, label, disabled, choices = {}, onChange }) => {
 	const [isOpen, setIsOpen] = useState(false);
@@ -75,7 +75,7 @@ const MultiSelect = ({ value, label, disabled, choices = {}, onChange }) => {
 						)}
 					</div>
 
-					<ChevronDown
+					<LucideChevronDown
 						size={18}
 						className={`ml-auto transition-transform ${
 							isOpen ? 'transform rotate-180' : ''
@@ -94,6 +94,9 @@ const MultiSelect = ({ value, label, disabled, choices = {}, onChange }) => {
 								([optionValue, optionLabel]) => (
 									<button
 										key={optionValue}
+										aria-pressed={value.includes(
+											optionValue
+										)}
 										className="flex w-full items-center gap-2 text-sm rounded py-1.5 px-3 hover:bg-blue-100 hover:text-blue-700 cursor-pointer"
 										onClick={() =>
 											handleChange(optionValue)
@@ -101,7 +104,7 @@ const MultiSelect = ({ value, label, disabled, choices = {}, onChange }) => {
 									>
 										<div className="w-4 h-4 border bg-white rounded flex items-center justify-center">
 											{value.includes(optionValue) && (
-												<Check
+												<LucideCheck
 													size={12}
 													className="text-blue-600"
 												/>

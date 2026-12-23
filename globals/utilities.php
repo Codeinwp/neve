@@ -188,7 +188,7 @@ function neve_cart_icon( $echo = false, $size = 15, $cart_icon = '', $icon_custo
 		$icon = neve_kses_svg( $icon_custom );
 	}
 
-	$svg = '<span class="nv-icon nv-cart">' . $icon . '</span>';
+	$svg = '<span class="nv-icon nv-cart">' . neve_decorative_svg( $icon ) . '</span>';
 	if ( $echo === false ) {
 		return $svg;
 	}
@@ -230,16 +230,12 @@ function neve_search_icon( $is_link = false, $echo = false, $size = 15, $amp_rea
 	if ( $amp_ready ) {
 		$amp_state = 'on="tap:AMP.setState({visible: !visible})"' . ( $is_link ? '' : ' role="button"' ) . ' ';
 	}
-	// The icon is decorative — the wrapping control carries the name.
-	if ( strpos( $svg, 'aria-hidden' ) === false ) {
-		$svg = preg_replace( '/<svg /', '<svg aria-hidden="true" focusable="false" ', $svg, 1 );
-	}
 	// The trigger opens/closes the search dropdown: a real button with
 	// the disclosure state, not a hash link.
 	$start_tag = $is_link ? 'button type="button" aria-label="' . esc_attr__( 'Search', 'neve' ) . '" aria-expanded="false"' : 'span';
 	$end_tag   = $is_link ? 'button' : 'span';
 	$output    = '<' . $start_tag . ' class="nv-icon nv-search" ' . $amp_state . '>
-				' . neve_kses_svg( $svg ) . '
+				' . neve_decorative_svg( neve_kses_svg( $svg ) ) . '
 			</' . $end_tag . '>';
 	if ( $echo === false ) {
 		return $output;
@@ -274,6 +270,7 @@ function neve_get_svg_allowed_tags() {
 			'class'           => true,
 			'aria-hidden'     => true,
 			'aria-labelledby' => true,
+			'focusable'       => true,
 			'role'            => true,
 			'xmlns'           => true,
 			'width'           => true,
@@ -356,6 +353,36 @@ function neve_kses_svg( $input ) {
 	$svg_args = neve_get_svg_allowed_tags();
 
 	return neve_custom_kses_escape( $input, $svg_args );
+}
+
+/**
+ * Hide decorative SVG icons from assistive technology.
+ *
+ * Use only where the surrounding control or text already names the icon.
+ * Attributes already set on the SVG are kept.
+ *
+ * @param string $svg Sanitized icon markup.
+ *
+ * @return string
+ */
+function neve_decorative_svg( string $svg ): string {
+	return (string) preg_replace_callback(
+		'/<svg\b[^>]*>/i',
+		function ( array $matches ): string {
+			$attributes = '';
+			foreach ( [
+				'aria-hidden' => 'true',
+				'focusable'   => 'false',
+			] as $name => $value ) {
+				if ( ! preg_match( '/\s' . $name . '\s*=/i', $matches[0] ) ) {
+					$attributes .= ' ' . $name . '="' . $value . '"';
+				}
+			}
+
+			return substr_replace( $matches[0], $attributes, strlen( '<svg' ), 0 );
+		},
+		$svg
+	);
 }
 
 /**
@@ -487,7 +514,7 @@ function neve_get_headings_selectors() {
 function neve_external_link( $link, $text = '', $echo = false ) {
 	$text          = empty( $text ) ? __( 'Learn More', 'neve' ) : $text;
 	$return        = sprintf(
-		'<a target="_blank" rel="external noopener noreferrer" href="' . esc_url( $link ) . '"><span class="screen-reader-text">%s</span>%s <svg xmlns="http://www.w3.org/2000/svg" focusable="false" role="img" viewBox="0 0 512 512" width="12" height="12" style="margin-right: 5px;"><path fill="currentColor" d="M432 320H400a16 16 0 0 0-16 16V448H64V128H208a16 16 0 0 0 16-16V80a16 16 0 0 0-16-16H48A48 48 0 0 0 0 112V464a48 48 0 0 0 48 48H400a48 48 0 0 0 48-48V336A16 16 0 0 0 432 320ZM488 0h-128c-21.4 0-32 25.9-17 41l35.7 35.7L135 320.4a24 24 0 0 0 0 34L157.7 377a24 24 0 0 0 34 0L435.3 133.3 471 169c15 15 41 4.5 41-17V24A24 24 0 0 0 488 0Z"/></svg></a>',
+		'<a target="_blank" rel="external noopener noreferrer" href="' . esc_url( $link ) . '"><span class="screen-reader-text">%s</span>%s <svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false" viewBox="0 0 512 512" width="12" height="12" style="margin-right: 5px;"><path fill="currentColor" d="M432 320H400a16 16 0 0 0-16 16V448H64V128H208a16 16 0 0 0 16-16V80a16 16 0 0 0-16-16H48A48 48 0 0 0 0 112V464a48 48 0 0 0 48 48H400a48 48 0 0 0 48-48V336A16 16 0 0 0 432 320ZM488 0h-128c-21.4 0-32 25.9-17 41l35.7 35.7L135 320.4a24 24 0 0 0 0 34L157.7 377a24 24 0 0 0 34 0L435.3 133.3 471 169c15 15 41 4.5 41-17V24A24 24 0 0 0 488 0Z"/></svg></a>',
 		esc_html__( '(opens in a new tab)', 'neve' ),
 		esc_html( $text )
 	);
