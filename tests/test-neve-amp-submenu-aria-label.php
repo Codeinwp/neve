@@ -67,4 +67,17 @@ class TestNeveAmpSubmenuAriaLabel extends WP_UnitTestCase {
 
 		$this->assertMatchesRegularExpression( '/<div class="caret-wrap amp-caret-wrap"[^>]* aria-label="Submenu"/', $html );
 	}
+
+	/**
+	 * The desktop and toggle carets are hidden from assistive technology.
+	 *
+	 * @return void
+	 */
+	public function test_amp_submenu_carets_are_hidden(): void {
+		$html = $this->render_submenu_nav_menu( 'Shop', 'nv-primary-navigation-1' )['html'];
+
+		foreach ( array( 'amp-desktop-caret-wrap', 'amp-caret-wrap' ) as $class ) {
+			$this->assertMatchesRegularExpression( '/<div class="caret-wrap ' . $class . '".*?><span class="caret"><svg fill="currentColor" aria-hidden="true" focusable="false"/', $html );
+		}
+	}
 }
