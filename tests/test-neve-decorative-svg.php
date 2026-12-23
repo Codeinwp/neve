@@ -157,4 +157,52 @@ class TestNeveDecorativeSvg extends WP_UnitTestCase {
 		$this->assertStringContainsString( '<path d="M0 0h10v10H0z"', $output );
 		$this->assertStringContainsString( 'aria-label="Palette Switch"', $output );
 	}
+
+	/**
+	 * The external link icon is hidden and the link keeps its text.
+	 */
+	public function test_external_link_icon_is_hidden(): void {
+		$output = neve_external_link( 'https://example.com', 'Docs' );
+
+		$this->assertMatchesRegularExpression( '/Docs <svg [^>]*aria-hidden="true" focusable="false"/', $output );
+		$this->assertStringNotContainsString( 'role="img"', $output );
+	}
+
+	/**
+	 * The documentation link icon of both builder panels is hidden.
+	 */
+	public function test_builder_documentation_link_icons_are_hidden(): void {
+		foreach ( [ 'header', 'footer' ] as $builder ) {
+			$description = Main::get_instance()->get_builder( $builder )->get_property( 'description' );
+
+			$this->assertMatchesRegularExpression( '/<svg [^>]*aria-hidden="true" focusable="false"/', $description, $builder );
+			$this->assertStringNotContainsString( 'role="img"', $description, $builder );
+		}
+	}
+
+	/**
+	 * The store link icon in the dashboard license card is hidden.
+	 */
+	public function test_dashboard_store_link_icon_is_hidden(): void {
+		require_once ABSPATH . 'wp-admin/includes/admin.php';
+
+		$dashboard = new \Neve\Admin\Dashboard\Main();
+		$dashboard->setup_config();
+		$method = new ReflectionMethod( $dashboard, 'get_localization' );
+		$method->setAccessible( true );
+		$data = $method->invoke( $dashboard );
+
+		$this->assertStringContainsString( self::HIDDEN_SVG, $data['strings']['licenseCardDescription'] );
+	}
+
+	/**
+	 * Every icon in the starter content is hidden.
+	 */
+	public function test_starter_content_icons_are_hidden(): void {
+		$posts = ( new \Neve\Compatibility\Starter_Content() )->get()['posts'];
+		$html  = implode( '', array_column( $posts, 'post_content' ) );
+
+		$this->assertGreaterThan( 0, substr_count( $html, '<svg' ) );
+		$this->assertSame( substr_count( $html, '<svg' ), substr_count( $html, self::HIDDEN_SVG ) );
+	}
 }

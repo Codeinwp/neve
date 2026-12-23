@@ -1,5 +1,5 @@
 import cn from 'classnames';
-import { LoaderCircle } from 'lucide-react';
+import { LoaderCircle } from '../../utils/icons';
 import PropTypes from 'prop-types';
 
 const Button = (props) => {

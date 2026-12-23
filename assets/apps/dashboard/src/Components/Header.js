@@ -6,11 +6,7 @@ import { Fragment, useEffect } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
 
 import { useDispatch, useSelect } from '@wordpress/data';
-import {
-	LucideBookOpen,
-	LucideFileText,
-	LucideExternalLink,
-} from 'lucide-react';
+import { BookOpen, LucideFileText, LucideExternalLink } from '../utils/icons';
 import useLicenseData from '../Hooks/useLicenseData';
 import Container from '../Layout/Container';
 import { NEVE_IS_WHITELABEL, NEVE_STORE } from '../utils/constants';
@@ -21,7 +17,7 @@ const HeaderTopBar = ({ currentTab, setTab }) => {
 	const NAV_BUTTONS = {
 		help: {
 			label: __('Documentation', 'neve'),
-			icon: <LucideBookOpen className="mr-1.5" size={20} />,
+			icon: <BookOpen className="mr-1.5" size={20} />,
 			url: neveDash.docsURL,
 		},
 		changelog: {

@@ -9,7 +9,7 @@ import {
 	LucideSettings,
 	LucideToggleRight,
 	LucideWallpaper,
-} from 'lucide-react';
+} from '../../../utils/icons';
 import TextInput from '../../Common/TextInput';
 import { useReducer, useState } from '@wordpress/element';
 import Button from '../../Common/Button';

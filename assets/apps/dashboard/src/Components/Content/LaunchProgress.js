@@ -1,7 +1,7 @@
 /* global neveDash */
 import { __ } from '@wordpress/i18n';
 import { useState, useEffect } from '@wordpress/element';
-import { LucideExternalLink, LucideCheck } from 'lucide-react';
+import { LucideExternalLink, LucideCheck } from '../../utils/icons';
 import Card from '../../Layout/Card';
 import Button from '../Common/Button';
 import TransitionWrapper from '../Common/TransitionWrapper';

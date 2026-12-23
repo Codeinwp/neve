@@ -6,7 +6,7 @@ import {
 	LucideText,
 	LucideZap,
 	LucideExternalLink,
-} from 'lucide-react';
+} from '../../../utils/icons';
 import ToggleControl from '../../Controls/ToggleControl';
 import Button from '../../Common/Button';
 import useLicenseData from '../../../Hooks/useLicenseData';

@@ -1,6 +1,6 @@
 /* global neveDash */
 import { __ } from '@wordpress/i18n';
-import { LucidePanelsTopLeft } from 'lucide-react';
+import { LucidePanelsTopLeft } from '../../utils/icons';
 
 import Card from '../../Layout/Card';
 import { NEVE_HAS_PRO } from '../../utils/constants';

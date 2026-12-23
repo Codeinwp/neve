@@ -5,7 +5,7 @@ import Toast from '../../Common/Toast';
 import { useDispatch } from '@wordpress/data';
 import { useState } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
-import { LucideCircleCheck, LucideCircleX } from 'lucide-react';
+import { LucideCircleCheck, LucideCircleX } from '../../../utils/icons';
 import useLicenseData from '../../../Hooks/useLicenseData';
 import Card from '../../../Layout/Card';
 import { NEVE_STORE } from '../../../utils/constants';
