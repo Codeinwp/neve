@@ -5,7 +5,7 @@ import {
 	LucideCircleCheck,
 	LucideCircleX,
 	LucideInfo,
-} from 'lucide-react';
+} from '../../utils/icons';
 
 const Notice = ({
 	children,

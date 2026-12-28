@@ -1,6 +1,6 @@
 import { useDispatch, useSelect } from '@wordpress/data';
 import { useState } from '@wordpress/element';
-import { LoaderCircle } from 'lucide-react';
+import { LoaderCircle } from '../../utils/icons';
 import { NEVE_STORE } from '../../utils/constants';
 import { changeOption } from '../../utils/rest';
 import MultiSelect from '../Common/Multiselect';

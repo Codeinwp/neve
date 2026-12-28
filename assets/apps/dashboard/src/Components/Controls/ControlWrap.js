@@ -1,6 +1,6 @@
 import { __ } from '@wordpress/i18n';
 import cn from 'classnames';
-import { LucideSettings } from 'lucide-react';
+import { LucideSettings } from '../../utils/icons';
 import Pill from '../Common/Pill';
 
 export default ({
