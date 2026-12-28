@@ -1,5 +1,5 @@
 import cn from 'classnames';
-import { LoaderCircle, LucideChevronDown } from 'lucide-react';
+import { LoaderCircle, LucideChevronDown } from '../../utils/icons';
 
 import {
 	Field,

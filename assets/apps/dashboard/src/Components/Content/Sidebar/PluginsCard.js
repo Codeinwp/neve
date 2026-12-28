@@ -10,7 +10,7 @@ import { useSelect } from '@wordpress/data';
 import { useState } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
 import cn from 'classnames';
-import { LoaderCircle, LucidePuzzle } from 'lucide-react';
+import { LoaderCircle, LucidePuzzle } from '../../../utils/icons';
 import Pill from '../../Common/Pill';
 import Toast from '../../Common/Toast';
 import TransitionInOut from '../../Common/TransitionInOut';

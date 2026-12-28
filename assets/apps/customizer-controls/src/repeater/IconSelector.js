@@ -7,6 +7,7 @@ import {
 	ButtonGroup,
 } from '@wordpress/components';
 import { useState, lazy, Suspense } from '@wordpress/element';
+import { __ } from '@wordpress/i18n';
 import PropTypes from 'prop-types';
 
 const IconsContent = lazy(() => import('./IconsContent'));
@@ -25,12 +26,14 @@ const IconSelector = ({ label, value, onIconChoice, icons }) => {
 				<ButtonGroup className="icon-setter">
 					<Button
 						className="repeater-icon-preview"
+						aria-label={`${__('Select icon', 'neve')}: ${value}`}
 						onClick={() => setVisible(!visible)}
 					>
 						{icons[value]}
 					</Button>
 					<Button
 						className="repeater-delete-icon"
+						aria-label={__('Clear', 'neve')}
 						onClick={handleRemove}
 					>
 						<Icon icon="no-alt" />
@@ -40,6 +43,7 @@ const IconSelector = ({ label, value, onIconChoice, icons }) => {
 			{!icons[value] && (
 				<Button
 					className="add-icon-button"
+					aria-label={__('Select icon', 'neve')}
 					onClick={() => setVisible(!visible)}
 				>
 					<Icon icon="plus-alt2" />

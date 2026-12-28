@@ -5,7 +5,7 @@
  * @package Neve\Compatibility\Starter_Content
  */
 
-$check = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>';
+$check = '<svg aria-hidden="true" focusable="false" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>';
 
 $post_content = <<<'HTML'
 <!-- wp:group {"align":"full","backgroundColor":"nv-site-bg","style":{"spacing":{"padding":{"top":"120px","bottom":"96px","left":"24px","right":"24px"}}},"layout":{"type":"constrained","contentSize":"820px"}} -->

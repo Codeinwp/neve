@@ -55,7 +55,7 @@ $post_content = <<<'HTML'
 <div class="wp-block-columns"><!-- wp:column -->
 <div class="wp-block-column"><!-- wp:group {"className":"folio-card","style":{"border":{"color":"#E5E7EB","width":"1px","radius":"14px"},"spacing":{"padding":{"top":"32px","right":"28px","bottom":"32px","left":"28px"},"blockGap":"14px"}},"layout":{"type":"constrained"}} -->
 <div class="wp-block-group folio-card has-border-color" style="border-color:#E5E7EB;border-width:1px;border-radius:14px;padding-top:32px;padding-right:28px;padding-bottom:32px;padding-left:28px"><!-- wp:html -->
-<span class="folio-icon" style="color:#6B7280"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3.5"/><path d="M12 1.5v4M12 18.5v4M1.5 12h4M18.5 12h4"/></svg></span>
+<span class="folio-icon" style="color:#6B7280"><svg aria-hidden="true" focusable="false" width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3.5"/><path d="M12 1.5v4M12 18.5v4M1.5 12h4M18.5 12h4"/></svg></span>
 <!-- /wp:html -->
 
 <!-- wp:heading {"level":3,"textColor":"neve-text-color","style":{"typography":{"fontSize":"20px","fontWeight":"700"}}} -->
@@ -71,7 +71,7 @@ $post_content = <<<'HTML'
 <!-- wp:column -->
 <div class="wp-block-column"><!-- wp:group {"className":"folio-card","style":{"border":{"color":"#E5E7EB","width":"1px","radius":"14px"},"spacing":{"padding":{"top":"32px","right":"28px","bottom":"32px","left":"28px"},"blockGap":"14px"}},"layout":{"type":"constrained"}} -->
 <div class="wp-block-group folio-card has-border-color" style="border-color:#E5E7EB;border-width:1px;border-radius:14px;padding-top:32px;padding-right:28px;padding-bottom:32px;padding-left:28px"><!-- wp:html -->
-<span class="folio-icon" style="color:#06B6D4"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19a5.5 5.5 0 0 1 11 0"/><path d="M16 5.2a3.2 3.2 0 0 1 0 6.1"/><path d="M17.5 13.6a5.5 5.5 0 0 1 3 4.9"/></svg></span>
+<span class="folio-icon" style="color:#06B6D4"><svg aria-hidden="true" focusable="false" width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19a5.5 5.5 0 0 1 11 0"/><path d="M16 5.2a3.2 3.2 0 0 1 0 6.1"/><path d="M17.5 13.6a5.5 5.5 0 0 1 3 4.9"/></svg></span>
 <!-- /wp:html -->
 
 <!-- wp:heading {"level":3,"textColor":"neve-text-color","style":{"typography":{"fontSize":"20px","fontWeight":"700"}}} -->
@@ -87,7 +87,7 @@ $post_content = <<<'HTML'
 <!-- wp:column -->
 <div class="wp-block-column"><!-- wp:group {"className":"folio-card","style":{"border":{"color":"#E5E7EB","width":"1px","radius":"14px"},"spacing":{"padding":{"top":"32px","right":"28px","bottom":"32px","left":"28px"},"blockGap":"14px"}},"layout":{"type":"constrained"}} -->
 <div class="wp-block-group folio-card has-border-color" style="border-color:#E5E7EB;border-width:1px;border-radius:14px;padding-top:32px;padding-right:28px;padding-bottom:32px;padding-left:28px"><!-- wp:html -->
-<span class="folio-icon" style="color:#7C3AED"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8L12 3z"/><path d="M18.5 14.5l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8.8-2z"/></svg></span>
+<span class="folio-icon" style="color:#7C3AED"><svg aria-hidden="true" focusable="false" width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8L12 3z"/><path d="M18.5 14.5l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8.8-2z"/></svg></span>
 <!-- /wp:html -->
 
 <!-- wp:heading {"level":3,"textColor":"neve-text-color","style":{"typography":{"fontSize":"20px","fontWeight":"700"}}} -->
