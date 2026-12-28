@@ -18,6 +18,15 @@ Neve is distributed under the terms of the GNU GPLv2 or later
 
 == Changelog ==
 
+##### [Version 4.2.22](https://github.com/Codeinwp/neve/compare/v4.2.21...v4.2.22) (2026-12-28)
+
+- Fixed the header logo disappearing when hiding the site title
+- Enhanced compatibility with Yoast breadcrumbs
+- Added button text, link and custom HTML settings to the header and footer builder tools.
+
+
+
+
 ##### [Version 4.2.21](https://github.com/Codeinwp/neve/compare/v4.2.20...v4.2.21) (2026-12-11)
 
 - Fixed issue where License deactivation error leaves Deactivate disabled
