@@ -1,6 +1,6 @@
 import { useDispatch, useSelect } from '@wordpress/data';
 import { useState } from '@wordpress/element';
-import { LucideLoaderCircle } from 'lucide-react';
+import { LoaderCircle } from '../../utils/icons';
 
 import Toggle from '../Common/Toggle';
 import ControlWrap from './ControlWrap';
@@ -61,10 +61,7 @@ export default ({
 			afterTitle={
 				<>
 					{loading && (
-						<LucideLoaderCircle
-							size={20}
-							className="animate-spin"
-						/>
+						<LoaderCircle size={20} className="animate-spin" />
 					)}
 					<Toggle
 						checked={value}

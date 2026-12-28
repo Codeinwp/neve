@@ -1,6 +1,13 @@
 /* global neveDash */
 import cn from 'classnames';
-import { Clock, Crown, Rocket, Bug, Zap, CheckCircle } from 'lucide-react';
+import {
+	Clock,
+	Crown,
+	LucideRocket,
+	Bug,
+	LucideZap,
+	CheckCircle,
+} from '../../utils/icons';
 import { __ } from '@wordpress/i18n';
 import { useState } from '@wordpress/element';
 
@@ -16,7 +23,7 @@ const TAB_CHOICES = {
 
 const CHANGE_TYPES = {
 	features: {
-		icon: <Rocket className="size-4 text-green-600 mr-2" />,
+		icon: <LucideRocket className="size-4 text-green-600 mr-2" />,
 		label: __('Features', 'neve'),
 	},
 	fixes: {
@@ -24,7 +31,7 @@ const CHANGE_TYPES = {
 		label: __('Bug Fixes', 'neve'),
 	},
 	tweaks: {
-		icon: <Zap className="size-4 text-blue-600 mr-2" />,
+		icon: <LucideZap className="size-4 text-blue-600 mr-2" />,
 		label: __('Tweaks', 'neve'),
 	},
 };

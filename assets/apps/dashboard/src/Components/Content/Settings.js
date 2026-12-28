@@ -9,7 +9,7 @@ import {
 	LucidePuzzle,
 	LucideSettings,
 	LucideShoppingCart,
-} from 'lucide-react';
+} from '../../utils/icons';
 
 import { useSelect } from '@wordpress/data';
 import Card from '../../Layout/Card';

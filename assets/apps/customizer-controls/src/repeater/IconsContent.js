@@ -12,6 +12,7 @@ const IconsContent = ({ onIconChoice, setVisible, icons }) => {
 				<Tooltip className="tooltip" text={iconName} key={iconName}>
 					<Button
 						className="icon-button"
+						aria-label={iconName}
 						onClick={() => {
 							onIconChoice(iconName);
 							setVisible(false);

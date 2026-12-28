@@ -4,7 +4,7 @@ import {
 	NEVE_AVAILABLE_MODULES_ICON_MAP,
 	NEVE_STORE,
 } from '../../utils/constants';
-import { ArrowRight, LoaderCircle, LucideSettings } from 'lucide-react';
+import { ArrowRight, LoaderCircle, LucideSettings } from '../../utils/icons';
 import Card from '../../Layout/Card';
 import { useState } from '@wordpress/element';
 import { useDispatch, useSelect } from '@wordpress/data';

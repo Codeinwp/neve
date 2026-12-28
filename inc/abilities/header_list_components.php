@@ -41,7 +41,9 @@ class Header_List_Components extends Abstract_Ability {
 	 */
 	protected function get_description() {
 		/* translators: Keep "header-configure" and "footer-configure" untranslated; they are ability names. */
-		return __( 'List the header or footer builder components, their rows/slots and current placement. Call this before header-configure or footer-configure to get valid component ids.', 'neve' );
+		return __( 'List the header or footer builder components, their rows/slots and current placement. Call this before header-configure or footer-configure to get valid component ids.', 'neve' )
+			// Read by agents only, so not translated.
+			. ' Each component also lists its setting keys; pass "component" to get their current values too.';
 	}
 
 	/**
@@ -58,11 +60,15 @@ class Header_List_Components extends Abstract_Ability {
 		return array(
 			'type'       => 'object',
 			'properties' => array(
-				'builder' => array(
+				'builder'   => array(
 					'type'        => 'string',
 					'enum'        => array( 'header', 'footer' ),
 					'default'     => 'header',
 					'description' => 'Which builder to inspect.',
+				),
+				'component' => array(
+					'type'        => 'string',
+					'description' => 'Return only this component, with the current value of each of its settings.',
 				),
 			),
 		);
@@ -94,6 +100,30 @@ class Header_List_Components extends Abstract_Ability {
 							'available'        => array( 'type' => 'boolean' ),
 							'requires'         => array( 'type' => 'string' ),
 							'currently_placed' => array( 'type' => 'array' ),
+							'settings'         => array(
+								'type'        => 'array',
+								'description' => 'Settings header-configure / footer-configure change through "components"; "value" only when one component is asked for (null: not set, the theme default applies). "set_with" names another ability that sets the key instead.',
+								'items'       => array(
+									'type'       => 'object',
+									'properties' => array(
+										'key'      => array( 'type' => 'string' ),
+										'label'    => array( 'type' => 'string' ),
+										'tab'      => array( 'type' => 'string' ),
+										'type'     => array(
+											'type' => 'string',
+											'enum' => array( 'string', 'number', 'boolean', 'object' ),
+										),
+										'value'    => array(
+											'type' => array( 'string', 'number', 'boolean', 'object', 'array', 'null' ),
+										),
+										'choices'  => array(
+											'type'  => 'array',
+											'items' => array( 'type' => 'string' ),
+										),
+										'set_with' => array( 'type' => 'string' ),
+									),
+								),
+							),
 						),
 					),
 				),
@@ -108,7 +138,7 @@ class Header_List_Components extends Abstract_Ability {
 		$builder_id = isset( $input['builder'] ) ? $input['builder'] : 'header';
 
 		if ( ! class_exists( '\HFG\Main' ) ) {
-			return $this->error( 'hfg_unavailable', __( 'The header/footer builder is not available.', 'neve' ), 501 );
+			return $this->error( 'hfg_unavailable', 'The header/footer builder is not available.', 501 );
 		}
 
 		$builder = \HFG\Main::get_instance()->get_builder( $builder_id );
@@ -128,10 +158,14 @@ class Header_List_Components extends Abstract_Ability {
 		}
 		$rows = array_values( array_unique( $rows ) );
 
+		$only       = isset( $input['component'] ) && is_string( $input['component'] ) ? $input['component'] : null;
 		$components = array();
 		foreach ( $builder->get_components() as $component ) {
 			$settings = $component->get_settings();
 			$id       = isset( $settings['id'] ) ? $settings['id'] : $component->get_id();
+			if ( null !== $only && $only !== $id ) {
+				continue;
+			}
 
 			$components[] = array(
 				'id'               => $id,
@@ -139,7 +173,12 @@ class Header_List_Components extends Abstract_Ability {
 				'available'        => true,
 				'requires'         => ! empty( $settings['fromTheme'] ) ? 'free' : 'pro',
 				'currently_placed' => isset( $placed[ $id ] ) ? $placed[ $id ] : array(),
+				'settings'         => $this->settings_of( $id, null !== $only ),
 			);
+		}
+
+		if ( null !== $only && empty( $components ) ) {
+			return $this->invalid_value( 'component', 'invalid_component' );
 		}
 
 		return array(
@@ -148,6 +187,37 @@ class Header_List_Components extends Abstract_Ability {
 			'slots'      => self::SLOTS,
 			'components' => $components,
 		);
+	}
+
+	/**
+	 * A component's settings.
+	 *
+	 * @param string $component   Component id.
+	 * @param bool   $with_values Whether to add each setting's current value.
+	 * @return list<array<string, mixed>>
+	 */
+	private function settings_of( $component, $with_values ) {
+		$settings = array();
+		foreach ( Component_Settings::catalogue( $component ) as $key => $setting ) {
+			$entry = array(
+				'key'   => $key,
+				'label' => $setting['label'],
+				'tab'   => $setting['tab'],
+				'type'  => $setting['kind'],
+			);
+			if ( $with_values ) {
+				$entry['value'] = Component_Settings::current_value( $setting );
+			}
+			if ( ! empty( $setting['choices'] ) ) {
+				$entry['choices'] = $setting['choices'];
+			}
+			if ( '' !== $setting['set_with'] ) {
+				$entry['set_with'] = $setting['set_with'];
+			}
+			$settings[] = $entry;
+		}
+
+		return $settings;
 	}
 
 	/**

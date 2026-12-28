@@ -37,7 +37,9 @@ class Header_Configure extends Abstract_Ability {
 	 */
 	protected function get_description() {
 		/* translators: Keep "header-list-components" untranslated; it is an ability name. */
-		return __( 'Place or remove header components, style rows and toggle sticky/transparent header. Get component ids from header-list-components first.', 'neve' );
+		return __( 'Place or remove header components, style rows and toggle sticky/transparent header. Get component ids from header-list-components first.', 'neve' )
+			// Read by agents only, so not translated.
+			. ' Also changes component settings (button link and text, custom HTML, search placeholder, colors, spacing) through "components"; header-list-components lists their keys.';
 	}
 
 	/**
@@ -62,9 +64,10 @@ class Header_Configure extends Abstract_Ability {
 					'type'        => 'array',
 					'description' => 'Components to place.',
 					'items'       => array(
-						'type'       => 'object',
-						'required'   => array( 'component', 'row', 'slot' ),
-						'properties' => array(
+						'type'                 => 'object',
+						'required'             => array( 'component', 'row', 'slot' ),
+						'additionalProperties' => false,
+						'properties'           => array(
 							'component' => array( 'type' => 'string' ),
 							'row'       => array(
 								'type' => 'string',
@@ -120,6 +123,7 @@ class Header_Configure extends Abstract_Ability {
 						),
 					),
 				),
+				'components'  => $this->components_schema(),
 				'sticky'      => array(
 					'type'        => 'boolean',
 					'description' => 'Make the main header row sticky (Pro).',
@@ -148,6 +152,11 @@ class Header_Configure extends Abstract_Ability {
 					'type'                 => 'object',
 					'additionalProperties' => true,
 				),
+				'components'     => array(
+					'type'                 => 'object',
+					'description'          => 'The settings sent, by component and key, as saved.',
+					'additionalProperties' => true,
+				),
 				'warnings'       => array(
 					'type'  => 'array',
 					'items' => array( 'type' => 'string' ),
@@ -162,7 +171,7 @@ class Header_Configure extends Abstract_Ability {
 	protected function run( array $input ) {
 		$builder = $this->get_builder( 'header' );
 		if ( null === $builder ) {
-			return $this->error( 'hfg_unavailable', __( 'The header/footer builder is not available.', 'neve' ), 501 );
+			return $this->error( 'hfg_unavailable', 'The header/footer builder is not available.', 501 );
 		}
 
 		$warnings = array();
@@ -189,8 +198,7 @@ class Header_Configure extends Abstract_Ability {
 				}
 				if ( ! in_array( $entry['component'], $valid, true ) ) {
 					$warnings[] = sprintf(
-						/* translators: %s: component id */
-						__( 'Unknown component "%s"; skipped.', 'neve' ),
+						'Unknown component "%s"; skipped.',
 						$entry['component']
 					);
 					continue;
@@ -230,13 +238,18 @@ class Header_Configure extends Abstract_Ability {
 			}
 		}
 
+		$components = $this->apply_components( $builder, $input, $layout, $dry_run, $warnings );
+
 		if ( ! $dry_run ) {
 			set_theme_mod( $this->layout_mod( 'header' ), wp_json_encode( $layout ) );
 		}
 
-		return array(
-			'layout_summary' => array( 'rows' => $this->summarize( $layout ) ),
-			'warnings'       => $warnings,
+		return array_merge(
+			array(
+				'layout_summary' => array( 'rows' => $this->summarize( $layout ) ),
+				'warnings'       => $warnings,
+			),
+			$components
 		);
 	}
 }

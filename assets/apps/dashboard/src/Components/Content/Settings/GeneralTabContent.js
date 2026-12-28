@@ -8,7 +8,7 @@ import {
 	LucideTags,
 	LucideType,
 	LucideExternalLink,
-} from 'lucide-react';
+} from '../../../utils/icons';
 import useLicenseData from '../../../Hooks/useLicenseData';
 import { NEVE_HAS_VALID_PRO } from '../../../utils/constants';
 import TextControl from '../../Controls/TextControl';

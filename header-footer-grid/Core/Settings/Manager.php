@@ -440,6 +440,17 @@ class Manager {
 	}
 
 	/**
+	 * The arguments a setting was registered with.
+	 *
+	 * @param string $id Setting id.
+	 *
+	 * @return array<string, mixed>|null The arguments, or null when no such setting is registered.
+	 */
+	public function get_setting( $id ) {
+		return isset( self::$settings[ $id ] ) ? self::$settings[ $id ] : null;
+	}
+
+	/**
 	 * Get settings grouped for a certain partial to refresh.
 	 *
 	 * @param string $id Selective refresh main id.

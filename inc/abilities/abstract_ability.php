@@ -182,8 +182,7 @@ abstract class Abstract_Ability {
 		return $this->error(
 			$code,
 			sprintf(
-				/* translators: %s: input field name */
-				__( 'Invalid value for "%s".', 'neve' ),
+				'Invalid value for "%s".',
 				$field
 			)
 		);
@@ -203,7 +202,7 @@ abstract class Abstract_Ability {
 
 		return new WP_Error(
 			'neve_ability_pro_required',
-			sprintf( '%1$s %2$s: %3$s', $message, __( 'Upgrade', 'neve' ), $upgrade_url ),
+			sprintf( '%1$s %2$s: %3$s', $message, 'Upgrade', $upgrade_url ),
 			array(
 				'status'      => 403,
 				'upgrade_url' => $upgrade_url,
@@ -257,6 +256,36 @@ abstract class Abstract_Ability {
 		}
 
 		return null === $value || $this->closes_css_declaration( $value ) ? null : $value;
+	}
+
+	/**
+	 * Sanitize a builder component setting the way its Customizer setting does, with the abilities' stricter color and button checks.
+	 *
+	 * @param callable $callback       The setting's sanitize callback.
+	 * @param mixed    $value          Incoming value.
+	 * @param bool     $printed_as_css Whether the value reaches CSS, so it may not close a declaration.
+	 * @return mixed The sanitized value, or null when it is refused.
+	 */
+	public function sanitize_component_value( $callback, $value, $printed_as_css ) {
+		if ( 'neve_sanitize_colors' === $callback ) {
+			return $this->sanitize_color_input( $value );
+		}
+
+		if ( 'neve_sanitize_button_appearance' === $callback ) {
+			$value = $this->sanitize_button_appearance_input( $value );
+		} else {
+			try {
+				$value = call_user_func( $callback, $value );
+			} catch ( \Throwable $e ) {
+				return null;
+			}
+		}
+
+		if ( null === $value || is_wp_error( $value ) ) {
+			return null;
+		}
+
+		return $printed_as_css && $this->closes_css_declaration( $value ) ? null : $value;
 	}
 
 	/**
@@ -430,8 +459,7 @@ abstract class Abstract_Ability {
 		if ( ! is_array( $result ) ) {
 			return self::pro_required_error(
 				sprintf(
-					/* translators: %s: input field name */
-					__( 'The "%s" field requires Neve Pro.', 'neve' ),
+					'The "%s" field requires Neve Pro.',
 					$field
 				),
 				$field

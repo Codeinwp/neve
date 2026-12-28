@@ -19,7 +19,7 @@ require_once $_tests_dir . '/includes/functions.php';
 function _register_theme() {
 	$theme_dir                   = dirname( dirname( dirname( __FILE__ ) ) );
 	$current_theme               = basename( dirname( dirname( __FILE__ ) ) );
-	$transient                   = get_site_transient( 'theme_roots' );
+	$transient                   = (array) get_site_transient( 'theme_roots' );
 	$transient[ $current_theme ] = $theme_dir;
 	register_theme_directory( $theme_dir );
 	set_site_transient( 'theme_roots', $transient );

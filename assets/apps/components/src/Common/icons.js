@@ -1,4 +1,6 @@
-const getIcons = (size) => {
+import { cloneElement } from '@wordpress/element';
+
+const getIconElements = (size) => {
 	return {
 		'apple-music': (
 			<svg
@@ -1034,5 +1036,19 @@ const getIcons = (size) => {
 		),
 	};
 };
+
+/**
+ * Get the icon library. Icons are hidden from assistive technology, so the control that shows one needs its own name.
+ *
+ * @param {number} size Icon width and height in pixels.
+ * @return {Record<string, JSX.Element>} Icons keyed by slug.
+ */
+const getIcons = (size) =>
+	Object.fromEntries(
+		Object.entries(getIconElements(size)).map(([slug, icon]) => [
+			slug,
+			cloneElement(icon, { 'aria-hidden': 'true', focusable: 'false' }),
+		])
+	);
 
 export default getIcons;

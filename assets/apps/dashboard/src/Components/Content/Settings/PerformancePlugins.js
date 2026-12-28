@@ -2,7 +2,7 @@
 import { useEffect, useState } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
 import cn from 'classnames';
-import { LoaderCircle, LucidePuzzle, LucideRocket } from 'lucide-react';
+import { LoaderCircle, LucidePuzzle, LucideRocket } from '../../../utils/icons';
 
 import Pill from '../../Common/Pill';
 import Toast from '../../Common/Toast';
