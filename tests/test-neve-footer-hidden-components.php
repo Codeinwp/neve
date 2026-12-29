@@ -1,6 +1,6 @@
 <?php
 /**
- * Tests that migrated footers keep their components in columns the row shows.
+ * Tests that migrated and imported footers keep their components in columns the row shows.
  *
  * @package neve
  */
@@ -107,5 +107,72 @@ class TestNeveFooterHiddenComponents extends WP_UnitTestCase {
 			$this->assertSame( array(), array_diff( array_keys( $rows[ $device ] ), $visible ), $device );
 			$this->assertSame( array_slice( $ids, 0, $count ), array_merge( ...array_values( $rows[ $device ] ) ), $device );
 		}
+	}
+
+	/**
+	 * A footer whose last component sits in the fifth slot, on both devices.
+	 */
+	private function footer_with_hidden_menu(): string {
+		$row = array(
+			'main' => array(
+				'left'    => array(),
+				'c-left'  => array( array( 'id' => 'footer_copyright' ) ),
+				'center'  => array(),
+				'c-right' => array(),
+				'right'   => array( array( 'id' => 'footer-menu' ) ),
+			),
+		);
+
+		return (string) wp_json_encode(
+			array(
+				'desktop' => $row,
+				'mobile'  => $row,
+			)
+		);
+	}
+
+	/**
+	 * An imported footer is changed only when its row has too few columns.
+	 */
+	public function test_import_moves_hidden_components_to_the_last_column(): void {
+		$layout  = $this->footer_with_hidden_menu();
+		$columns = 'hfg_footer_layout_main_columns_number';
+		$both    = static function ( array $slots ): array {
+			return array(
+				'desktop' => $slots,
+				'mobile'  => $slots,
+			);
+		};
+
+		$two = apply_filters( 'ti_tpc_theme_mods_pre_import', array( 'hfg_footer_layout_v2' => $layout, $columns => 2 ) );
+		$this->assertSame( $both( array( 'c-left' => array( 'footer_copyright', 'footer-menu' ) ) ), $this->main_row( $two['hfg_footer_layout_v2'] ) );
+
+		$default = apply_filters( 'ti_tpc_theme_mods_pre_import', array( 'hfg_footer_layout_v2' => $layout ) );
+		$this->assertSame(
+			$both(
+				array(
+					'c-left' => array( 'footer_copyright' ),
+					'center' => array( 'footer-menu' ),
+				)
+			),
+			$this->main_row( $default['hfg_footer_layout_v2'] )
+		);
+
+		$five = apply_filters( 'ti_tpc_theme_mods_pre_import', array( 'hfg_footer_layout_v2' => $layout, $columns => 5 ) );
+		$this->assertSame( $layout, $five['hfg_footer_layout_v2'] );
+	}
+
+	/**
+	 * An import that only lowers the column count keeps the saved footer visible.
+	 */
+	public function test_import_of_a_column_count_fits_the_saved_footer(): void {
+		set_theme_mod( 'hfg_footer_layout_v2', $this->footer_with_hidden_menu() );
+		set_theme_mod( 'hfg_footer_layout_main_columns_number', 5 );
+
+		$untouched = apply_filters( 'ti_tpc_theme_mods_pre_import', array( 'neve_container_width' => 1000 ) );
+		$this->assertArrayNotHasKey( 'hfg_footer_layout_v2', $untouched );
+
+		$mods = apply_filters( 'ti_tpc_theme_mods_pre_import', array( 'hfg_footer_layout_main_columns_number' => 1 ) );
+		$this->assertSame( array( 'footer_copyright', 'footer-menu' ), $this->main_row( $mods['hfg_footer_layout_v2'] )['desktop']['left'] );
 	}
 }
