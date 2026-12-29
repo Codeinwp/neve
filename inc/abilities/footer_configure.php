@@ -11,6 +11,8 @@
 
 namespace Neve\Abilities;
 
+use HFG\Core\Builder\Abstract_Builder;
+
 /**
  * Class Footer_Configure
  *
@@ -75,8 +77,9 @@ class Footer_Configure extends Abstract_Ability {
 								'enum' => array( 'top', 'main', 'bottom' ),
 							),
 							'slot'      => array(
-								'type' => 'string',
-								'enum' => self::$builder_slots,
+								'type'        => 'string',
+								'enum'        => self::$builder_slots,
+								'description' => 'A row shows only its first slots, in this order: as many as it has columns (3 unless changed in the Customizer).',
 							),
 							'device'    => array(
 								'type'    => 'string',
@@ -184,8 +187,10 @@ class Footer_Configure extends Abstract_Ability {
 			}
 		}
 
+		$warnings = array();
+		$input    = $this->drop_hidden_placements( $builder, $input, $valid, $warnings );
 		$this->remove_components( $layout, $input );
-		$warnings = $this->place_components( $layout, $input, $valid );
+		$warnings = array_merge( $warnings, $this->place_components( $layout, $input, $valid ) );
 
 		if ( ! $dry_run && ! empty( $input['row_style'] ) && is_array( $input['row_style'] ) ) {
 			foreach ( $input['row_style'] as $style ) {
@@ -221,6 +226,67 @@ class Footer_Configure extends Abstract_Ability {
 			),
 			$components
 		);
+	}
+
+	/**
+	 * Take out of the input the placements in a slot their row does not show.
+	 *
+	 * The removals of the same component go too, so a move that cannot be done leaves the component where it is.
+	 *
+	 * @param Abstract_Builder     $builder  The footer builder.
+	 * @param array<string, mixed> $input    The ability input.
+	 * @param string[]             $valid    Component ids of the builder.
+	 * @param string[]             $warnings Reference to the warnings; each dropped placement is named there.
+	 * @return array<string, mixed> The input without them.
+	 */
+	private function drop_hidden_placements( Abstract_Builder $builder, array $input, array $valid, array &$warnings ): array {
+		$entries = isset( $input['place'] ) && is_array( $input['place'] ) ? $input['place'] : array();
+
+		foreach ( $entries as $index => $entry ) {
+			if ( ! isset( $entry['component'], $entry['row'], $entry['slot'] ) || ! in_array( $entry['component'], $valid, true ) ) {
+				continue;
+			}
+
+			$slots = $builder->get_row_slots( $entry['row'] );
+			if ( in_array( $entry['slot'], $slots, true ) ) {
+				continue;
+			}
+
+			$warnings[] = sprintf(
+				'Component "%1$s" was left as it was: the "%2$s" row has no visible "%3$s" slot. Slots it shows: %4$s. The number of columns is set in the Customizer.',
+				$entry['component'],
+				$entry['row'],
+				$entry['slot'],
+				implode( ', ', $slots )
+			);
+			unset( $input['place'][ $index ] );
+			$input = $this->keep_component( $input, $entry['component'], isset( $entry['device'] ) ? $entry['device'] : 'desktop' );
+		}
+
+		return $input;
+	}
+
+	/**
+	 * Take out of the input the removals of a component that cover a device.
+	 *
+	 * @param array<string, mixed> $input     The ability input.
+	 * @param string               $component Component id.
+	 * @param string               $device    Device key.
+	 * @return array<string, mixed> The input without them.
+	 */
+	private function keep_component( array $input, string $component, string $device ): array {
+		if ( ! isset( $input['remove'] ) || ! is_array( $input['remove'] ) ) {
+			return $input;
+		}
+
+		$input['remove'] = array_filter(
+			$input['remove'],
+			static function ( $entry ) use ( $component, $device ): bool {
+				return ! isset( $entry['component'] ) || $entry['component'] !== $component || ( isset( $entry['device'] ) && $entry['device'] !== $device );
+			}
+		);
+
+		return $input;
 	}
 
 	/**
