@@ -1,4 +1,9 @@
-import { BuilderRowInterface, BuilderRowsInterface } from '../../@types/utils';
+import {
+	BuilderContentInterface,
+	BuilderRowInterface,
+	BuilderRowsInterface,
+	RowTypes,
+} from '../../@types/utils';
 
 export const slotKeys = ['left', 'c-left', 'center', 'c-right', 'right'];
 
@@ -26,6 +31,43 @@ export const getUsedItemsFromItems = (
 		}
 	});
 	return nextItems;
+};
+
+/**
+ * Move the components a row has no column for into its last column, on every device.
+ *
+ * @param {BuilderContentInterface} value   Builder value.
+ * @param {RowTypes}                rowId   Row to update.
+ * @param {number}                  columns Number of columns, shared by all devices.
+ */
+export const moveHiddenItemsToLastColumn = (
+	value: BuilderContentInterface,
+	rowId: RowTypes,
+	columns: number
+): BuilderContentInterface => {
+	const lastSlot = slotKeys[columns - 1];
+	const hiddenSlots = slotKeys.slice(columns);
+	const nextValue = { ...value };
+
+	Object.keys(value).forEach((device) => {
+		const row = value[device]?.[rowId];
+		const hiddenItems = hiddenSlots.flatMap((slot) => row?.[slot] || []);
+
+		if (!lastSlot || hiddenItems.length === 0) {
+			return;
+		}
+
+		const nextRow = {
+			...row,
+			[lastSlot]: [...(row[lastSlot] || []), ...hiddenItems],
+		};
+		hiddenSlots.forEach((slot) => {
+			nextRow[slot] = [];
+		});
+		nextValue[device] = { ...value[device], [rowId]: nextRow };
+	});
+
+	return nextValue;
 };
 
 export const arraysAreIdentical = (

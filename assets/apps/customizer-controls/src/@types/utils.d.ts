@@ -91,17 +91,19 @@ type LayoutUpdate = (
 	nextItems: BuilderItemType[]
 ) => void;
 
+type RowColumnsUpdate = (rowId: RowTypes, columns: number) => void;
+
 type RemoveItem = (rowId: string, slotId: string, itemIndex: number) => void;
 
 type BuilderActions = {
 	updateLayout: LayoutUpdate;
+	updateRowColumns: RowColumnsUpdate;
 	onDragStart: () => void;
 	onDragEnd: () => void;
 	removeItem: RemoveItem;
 	setDevice: Dispatch<SetStateAction<DeviceTypes>>;
 	setSidebarItems: (value: ItemInterface[]) => void;
 	togglePreviewSidebar: (value: boolean) => void;
-	updateSidebarItems: () => void;
 };
 
 type TrackingData = {
