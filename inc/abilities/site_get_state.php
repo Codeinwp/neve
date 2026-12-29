@@ -376,7 +376,7 @@ class Site_Get_State extends Abstract_Ability {
 			return array( 'rows' => array() );
 		}
 
-		$layout = $builder->get_layout_data();
+		$layout = $builder->refresh_layout_data();
 		$rows   = array();
 
 		foreach ( $layout as $device => $device_rows ) {

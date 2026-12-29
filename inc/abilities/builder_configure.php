@@ -53,15 +53,13 @@ trait Builder_Configure {
 	}
 
 	/**
-	 * Read the current layout as a nested array, normalizing devices/rows.
+	 * Read the saved layout as a nested array, normalizing devices/rows.
 	 *
-	 * @param object $builder The builder instance.
+	 * @param Abstract_Builder $builder The builder instance.
 	 * @return array<mixed>
 	 */
 	protected function read_layout( $builder ) {
-		$layout = $builder->get_layout_data();
-
-		return is_array( $layout ) ? $layout : array();
+		return $builder->refresh_layout_data();
 	}
 
 	/**
@@ -90,6 +88,11 @@ trait Builder_Configure {
 	 * @return void
 	 */
 	protected function place( array &$layout, $component, $row, $slot, $device ) {
+		// The sidebar belongs to the mobile layout, whatever device was sent.
+		if ( 'mobile-sidebar' === $row ) {
+			$device = 'mobile';
+		}
+
 		// Avoid duplicating the same component within the same target.
 		$this->remove_from_device( $layout, $component, $device );
 
@@ -169,6 +172,51 @@ trait Builder_Configure {
 			unset( $items );
 		}
 		unset( $slots );
+	}
+
+	/**
+	 * Apply the "remove" input. Run it before place_components(), or it takes out what that call placed.
+	 *
+	 * @param array<mixed>         $layout Reference to the layout.
+	 * @param array<string, mixed> $input  The ability input.
+	 * @return void
+	 */
+	protected function remove_components( array &$layout, array $input ) {
+		$entries = isset( $input['remove'] ) && is_array( $input['remove'] ) ? $input['remove'] : array();
+
+		foreach ( $entries as $entry ) {
+			if ( ! isset( $entry['component'] ) ) {
+				continue;
+			}
+			$this->remove( $layout, $entry['component'], isset( $entry['device'] ) ? $entry['device'] : null );
+		}
+	}
+
+	/**
+	 * Apply the "place" input.
+	 *
+	 * @param array<mixed>         $layout  Reference to the layout.
+	 * @param array<string, mixed> $input   The ability input.
+	 * @param string[]             $valid   Component ids of the builder.
+	 * @return list<string> Warnings for components that were skipped.
+	 */
+	protected function place_components( array &$layout, array $input, array $valid ) {
+		$entries  = isset( $input['place'] ) && is_array( $input['place'] ) ? $input['place'] : array();
+		$warnings = array();
+
+		foreach ( $entries as $entry ) {
+			if ( ! isset( $entry['component'], $entry['row'], $entry['slot'] ) ) {
+				continue;
+			}
+			if ( ! in_array( $entry['component'], $valid, true ) ) {
+				$warnings[] = sprintf( 'Unknown component "%s"; skipped.', $entry['component'] );
+				continue;
+			}
+			$device = isset( $entry['device'] ) ? $entry['device'] : 'desktop';
+			$this->place( $layout, $entry['component'], $entry['row'], $entry['slot'], $device );
+		}
+
+		return $warnings;
 	}
 
 	/**
