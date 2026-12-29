@@ -53,15 +53,13 @@ trait Builder_Configure {
 	}
 
 	/**
-	 * Read the current layout as a nested array, normalizing devices/rows.
+	 * Read the saved layout as a nested array, normalizing devices/rows.
 	 *
-	 * @param object $builder The builder instance.
+	 * @param Abstract_Builder $builder The builder instance.
 	 * @return array<mixed>
 	 */
 	protected function read_layout( $builder ) {
-		$layout = $builder->get_layout_data();
-
-		return is_array( $layout ) ? $layout : array();
+		return $builder->refresh_layout_data();
 	}
 
 	/**
@@ -90,6 +88,11 @@ trait Builder_Configure {
 	 * @return void
 	 */
 	protected function place( array &$layout, $component, $row, $slot, $device ) {
+		// The sidebar belongs to the mobile layout, whatever device was sent.
+		if ( 'mobile-sidebar' === $row ) {
+			$device = 'mobile';
+		}
+
 		// Avoid duplicating the same component within the same target.
 		$this->remove_from_device( $layout, $component, $device );
 

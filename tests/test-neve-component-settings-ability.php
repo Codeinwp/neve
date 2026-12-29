@@ -9,6 +9,7 @@
 use Neve\Abilities\Footer_Configure;
 use Neve\Abilities\Header_Configure;
 use Neve\Abilities\Header_List_Components;
+use Neve\Abilities\Site_Get_State;
 use HFG\Core\Builder\Abstract_Builder;
 use HFG\Core\Components\Utility\SearchIconButton;
 use HFG\Core\Settings\Defaults;
@@ -979,6 +980,72 @@ class TestNeveComponentSettingsAbility extends WP_UnitTestCase {
 
 		$this->assertSame( array( 'center' => array( $component ) ), $result['layout_summary']['rows']['desktop']['bottom'] );
 		$this->assertSame( $before, $this->saved_layout( $builder_id ) );
+	}
+
+	/**
+	 * A second call in the same request builds on what the first one saved, and the abilities that report the layout see both.
+	 *
+	 * @dataProvider configure_abilities
+	 *
+	 * @param Header_Configure|Footer_Configure $ability    The ability.
+	 * @param 'header'|'footer'                 $builder_id Its builder.
+	 * @param string                            $component  Component id.
+	 */
+	public function test_two_calls_in_one_request_keep_both_placements( $ability, string $builder_id, string $component ): void {
+		$other = 'header' === $builder_id ? 'custom_html' : 'footer-one-widgets';
+		$this->seed_layout( $builder_id, $component );
+		// Theme mods are cached outside of tests.
+		Mods::$no_cache = false;
+		Main::get_instance()->get_builder( $builder_id )->get_layout_data();
+
+		$ability->execute( array( 'place' => array( $this->placement( $component ) ) ) );
+		$ability->execute( array( 'place' => array( $this->placement( $other ) ) ) );
+
+		$expected = array( $component, $other );
+		$this->assertSame( $expected, array_column( $this->saved_layout( $builder_id )['desktop']['bottom']['center'], 'id' ) );
+
+		$state = ( new Site_Get_State() )->execute( array( 'sections' => array( $builder_id ) ) );
+		$this->assertSame( $expected, $state[ $builder_id ]['rows']['desktop']['bottom']['center'] );
+
+		$listed = ( new Header_List_Components() )->execute(
+			array(
+				'builder'   => $builder_id,
+				'component' => $other,
+			)
+		);
+		$this->assertNotEmpty( $listed['components'][0]['currently_placed'] );
+		$this->assertFalse( Mods::$no_cache );
+	}
+
+	/**
+	 * A mobile sidebar placement replaces the component on mobile only, whatever device is sent.
+	 */
+	public function test_a_mobile_sidebar_placement_keeps_the_desktop_one(): void {
+		$this->seed_layout( 'header', 'button_base' );
+
+		$result = ( new Header_Configure() )->execute(
+			array(
+				'place' => array(
+					$this->placement( 'button_base' ),
+					array(
+						'component' => 'button_base',
+						'row'       => 'mobile-sidebar',
+						'slot'      => 'left',
+					),
+				),
+			)
+		);
+
+		$this->assertSame(
+			array(
+				'desktop' => array(
+					'main'   => array( 'left' => array( 'other' ) ),
+					'bottom' => array( 'center' => array( 'button_base' ) ),
+				),
+				'mobile'  => array( 'sidebar' => array( 'button_base' ) ),
+			),
+			$result['layout_summary']['rows']
+		);
 	}
 
 	/**
