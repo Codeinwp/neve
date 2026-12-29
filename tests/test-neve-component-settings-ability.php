@@ -9,6 +9,7 @@
 use Neve\Abilities\Footer_Configure;
 use Neve\Abilities\Header_Configure;
 use Neve\Abilities\Header_List_Components;
+use HFG\Core\Builder\Abstract_Builder;
 use HFG\Core\Components\Utility\SearchIconButton;
 use HFG\Core\Settings\Defaults;
 use HFG\Core\Settings\Manager as SettingsManager;
@@ -55,11 +56,21 @@ class TestNeveComponentSettingsAbility extends WP_UnitTestCase {
 	);
 
 	/**
+	 * Layouts the builders had cached, put back after each test.
+	 *
+	 * @var array<string, array<mixed>>
+	 */
+	private $cached_layouts = array();
+
+	/**
 	 * Read theme mods uncached.
 	 */
 	public function set_up(): void {
 		parent::set_up();
 
+		foreach ( array( 'header', 'footer' ) as $builder_id ) {
+			$this->cached_layouts[ $builder_id ] = $this->cached_layout()->getValue( Main::get_instance()->get_builder( $builder_id ) );
+		}
 		Mods::$no_cache = true;
 	}
 
@@ -69,6 +80,9 @@ class TestNeveComponentSettingsAbility extends WP_UnitTestCase {
 	public function tear_down(): void {
 		foreach ( self::TOUCHED_MODS as $mod ) {
 			remove_theme_mod( $mod );
+		}
+		foreach ( $this->cached_layouts as $builder_id => $layout ) {
+			$this->cached_layout()->setValue( Main::get_instance()->get_builder( $builder_id ), $layout );
 		}
 		Mods::$no_cache = false;
 
@@ -119,6 +133,56 @@ class TestNeveComponentSettingsAbility extends WP_UnitTestCase {
 		foreach ( $registry as $saved ) {
 			$saved[0]->setValue( null, $saved[1] );
 		}
+	}
+
+	/**
+	 * Accessible reflection of the layout a builder caches.
+	 */
+	private function cached_layout(): ReflectionProperty {
+		$property = new ReflectionProperty( Abstract_Builder::class, 'layout_data' );
+		$property->setAccessible( true );
+
+		return $property;
+	}
+
+	/**
+	 * Save a layout with a component on both devices, beside another one on desktop.
+	 *
+	 * @param 'header'|'footer' $builder_id The builder.
+	 * @param string            $component  Component id.
+	 */
+	private function seed_layout( string $builder_id, string $component ): void {
+		$layout = array(
+			'desktop' => array( 'main' => array( 'left' => array( array( 'id' => $component ), array( 'id' => 'other' ) ) ) ),
+			'mobile'  => array( 'main' => array( 'left' => array( array( 'id' => $component ) ) ) ),
+		);
+
+		set_theme_mod( 'hfg_' . $builder_id . '_layout_v2', wp_json_encode( $layout ) );
+		$this->cached_layout()->setValue( Main::get_instance()->get_builder( $builder_id ), $layout );
+	}
+
+	/**
+	 * The layout saved for a builder.
+	 *
+	 * @param 'header'|'footer' $builder_id The builder.
+	 * @return array<string, array<string, array<string, list<array{id: string}>>>>
+	 */
+	private function saved_layout( string $builder_id ): array {
+		return json_decode( get_theme_mod( 'hfg_' . $builder_id . '_layout_v2' ), true );
+	}
+
+	/**
+	 * A "place" entry for the center of the bottom desktop row.
+	 *
+	 * @param string $component Component id.
+	 * @return array{component: string, row: 'bottom', slot: 'center'}
+	 */
+	private function placement( string $component ): array {
+		return array(
+			'component' => $component,
+			'row'       => 'bottom',
+			'slot'      => 'center',
+		);
 	}
 
 	/**
@@ -804,6 +868,117 @@ class TestNeveComponentSettingsAbility extends WP_UnitTestCase {
 		$this->assertSame( 'center', $align['desktop'] );
 		$this->assertSame( 'left', $align['mobile'] );
 		$this->assertSame( array(), $result['warnings'] );
+	}
+
+	/**
+	 * Both configure abilities, with a component of their builder and one of its settings.
+	 *
+	 * @return array<string, array{0: Header_Configure|Footer_Configure, 1: 'header'|'footer', 2: string, 3: array<string, mixed>}>
+	 */
+	public function configure_abilities(): array {
+		return array(
+			'header' => array( new Header_Configure(), 'header', 'button_base', array( 'text_setting' => 'Contact us' ) ),
+			'footer' => array( new Footer_Configure(), 'footer', 'footer-menu', array( 'component_align' => array( 'desktop' => 'center' ) ) ),
+		);
+	}
+
+	/**
+	 * A component in both "remove" and "place" is moved: it leaves every other place and stays in the new one.
+	 *
+	 * @dataProvider configure_abilities
+	 *
+	 * @param Header_Configure|Footer_Configure $ability    The ability.
+	 * @param 'header'|'footer'                 $builder_id Its builder.
+	 * @param string                            $component  Component id.
+	 * @param array<string, mixed>              $settings   Settings of the component.
+	 */
+	public function test_a_component_removed_and_placed_in_one_call_is_moved( $ability, string $builder_id, string $component, array $settings ): void {
+		$this->seed_layout( $builder_id, $component );
+
+		$result = $ability->execute(
+			array(
+				'place'      => array( $this->placement( $component ) ),
+				'remove'     => array( array( 'component' => $component ) ),
+				'components' => array(
+					array(
+						'component' => $component,
+						'settings'  => $settings,
+					),
+				),
+			)
+		);
+
+		$this->assertSame( array(), $result['warnings'] );
+		$this->assertSame(
+			array(
+				'desktop' => array(
+					'main'   => array( 'left' => array( 'other' ) ),
+					'bottom' => array( 'center' => array( $component ) ),
+				),
+			),
+			$result['layout_summary']['rows']
+		);
+		$saved = $this->saved_layout( $builder_id );
+		$this->assertSame( array( array( 'id' => $component ) ), $saved['desktop']['bottom']['center'] );
+		$this->assertSame( array( array( 'id' => 'other' ) ), $saved['desktop']['main']['left'] );
+		$this->assertSame( array(), $saved['mobile']['main']['left'] );
+	}
+
+	/**
+	 * A removal limited to the device of the placement leaves the other device alone; what is only removed is gone, and an unknown component is skipped.
+	 *
+	 * @dataProvider configure_abilities
+	 *
+	 * @param Header_Configure|Footer_Configure $ability    The ability.
+	 * @param 'header'|'footer'                 $builder_id Its builder.
+	 * @param string                            $component  Component id.
+	 */
+	public function test_a_component_moved_on_one_device_stays_on_the_other( $ability, string $builder_id, string $component ): void {
+		$this->seed_layout( $builder_id, $component );
+
+		$result = $ability->execute(
+			array(
+				'place'  => array( $this->placement( $component ), $this->placement( 'no_such_component' ) ),
+				'remove' => array(
+					array(
+						'component' => $component,
+						'device'    => 'desktop',
+					),
+					array( 'component' => 'other' ),
+				),
+			)
+		);
+
+		$this->assertSame( array( 'Unknown component "no_such_component"; skipped.' ), $result['warnings'] );
+		$saved = $this->saved_layout( $builder_id );
+		$this->assertSame( array( array( 'id' => $component ) ), $saved['desktop']['bottom']['center'] );
+		$this->assertSame( array(), $saved['desktop']['main']['left'] );
+		$this->assertSame( array( array( 'id' => $component ) ), $saved['mobile']['main']['left'] );
+	}
+
+	/**
+	 * A dry run shows the move and saves nothing.
+	 *
+	 * @dataProvider configure_abilities
+	 *
+	 * @param Header_Configure|Footer_Configure $ability    The ability.
+	 * @param 'header'|'footer'                 $builder_id Its builder.
+	 * @param string                            $component  Component id.
+	 */
+	public function test_a_dry_run_shows_the_move( $ability, string $builder_id, string $component ): void {
+		$this->seed_layout( $builder_id, $component );
+		$before = $this->saved_layout( $builder_id );
+
+		$result = $ability->execute(
+			array(
+				'place'   => array( $this->placement( $component ) ),
+				'remove'  => array( array( 'component' => $component ) ),
+				'dry_run' => true,
+			)
+		);
+
+		$this->assertSame( array( 'center' => array( $component ) ), $result['layout_summary']['rows']['desktop']['bottom'] );
+		$this->assertSame( $before, $this->saved_layout( $builder_id ) );
 	}
 
 	/**

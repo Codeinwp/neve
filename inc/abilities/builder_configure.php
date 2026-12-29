@@ -172,6 +172,51 @@ trait Builder_Configure {
 	}
 
 	/**
+	 * Apply the "remove" input. Run it before place_components(), or it takes out what that call placed.
+	 *
+	 * @param array<mixed>         $layout Reference to the layout.
+	 * @param array<string, mixed> $input  The ability input.
+	 * @return void
+	 */
+	protected function remove_components( array &$layout, array $input ) {
+		$entries = isset( $input['remove'] ) && is_array( $input['remove'] ) ? $input['remove'] : array();
+
+		foreach ( $entries as $entry ) {
+			if ( ! isset( $entry['component'] ) ) {
+				continue;
+			}
+			$this->remove( $layout, $entry['component'], isset( $entry['device'] ) ? $entry['device'] : null );
+		}
+	}
+
+	/**
+	 * Apply the "place" input.
+	 *
+	 * @param array<mixed>         $layout  Reference to the layout.
+	 * @param array<string, mixed> $input   The ability input.
+	 * @param string[]             $valid   Component ids of the builder.
+	 * @return list<string> Warnings for components that were skipped.
+	 */
+	protected function place_components( array &$layout, array $input, array $valid ) {
+		$entries  = isset( $input['place'] ) && is_array( $input['place'] ) ? $input['place'] : array();
+		$warnings = array();
+
+		foreach ( $entries as $entry ) {
+			if ( ! isset( $entry['component'], $entry['row'], $entry['slot'] ) ) {
+				continue;
+			}
+			if ( ! in_array( $entry['component'], $valid, true ) ) {
+				$warnings[] = sprintf( 'Unknown component "%s"; skipped.', $entry['component'] );
+				continue;
+			}
+			$device = isset( $entry['device'] ) ? $entry['device'] : 'desktop';
+			$this->place( $layout, $entry['component'], $entry['row'], $entry['slot'], $device );
+		}
+
+		return $warnings;
+	}
+
+	/**
 	 * Apply per-row style settings (height / background / text color).
 	 *
 	 * @param Abstract_Builder $builder The builder instance.
