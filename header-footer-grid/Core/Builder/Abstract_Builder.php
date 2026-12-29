@@ -20,6 +20,7 @@ use HFG\Core\Settings;
 use HFG\Core\Settings\Manager as SettingsManager;
 use HFG\Traits\Core;
 use Neve\Core\Settings\Config;
+use Neve\Core\Settings\Mods;
 use Neve\Core\Styles\Css_Prop;
 use Neve\Core\Styles\Dynamic_Selector;
 use Neve\Core\Theme_Info;
@@ -858,6 +859,23 @@ abstract class Abstract_Builder implements Builder {
 		$this->layout_data = wp_parse_args( $mod_value, array_fill_keys( array_keys( $this->devices ), array_fill_keys( array_keys( $this->get_rows() ), [] ) ) );
 
 		return $this->layout_data;
+	}
+
+	/**
+	 * Return builder data as saved now, for code that runs after the layout may have been saved in this request.
+	 *
+	 * @return array<string, mixed> Builder data by device.
+	 */
+	public function refresh_layout_data() {
+		$this->layout_data       = [];
+		$this->active_components = [];
+
+		$no_cache       = Mods::$no_cache;
+		Mods::$no_cache = true;
+		$layout         = $this->get_layout_data();
+		Mods::$no_cache = $no_cache;
+
+		return $layout;
 	}
 
 	/**

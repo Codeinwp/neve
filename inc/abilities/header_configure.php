@@ -87,7 +87,7 @@ class Header_Configure extends Abstract_Ability {
 				),
 				'remove'      => array(
 					'type'        => 'array',
-					'description' => 'Components to remove.',
+					'description' => 'Components to remove. Applied before "place", so a component in both is moved.',
 					'items'       => array(
 						'type'       => 'object',
 						'required'   => array( 'component' ),
@@ -174,10 +174,9 @@ class Header_Configure extends Abstract_Ability {
 			return $this->error( 'hfg_unavailable', 'The header/footer builder is not available.', 501 );
 		}
 
-		$warnings = array();
-		$valid    = $this->component_ids( $builder );
-		$layout   = $this->read_layout( $builder );
-		$dry_run  = ! empty( $input['dry_run'] );
+		$valid   = $this->component_ids( $builder );
+		$layout  = $this->read_layout( $builder );
+		$dry_run = ! empty( $input['dry_run'] );
 
 		// Sticky and transparent headers are Neve Pro features. Check them before
 		// anything is saved so the request fails as a whole.
@@ -191,31 +190,8 @@ class Header_Configure extends Abstract_Ability {
 			}
 		}
 
-		if ( ! empty( $input['place'] ) && is_array( $input['place'] ) ) {
-			foreach ( $input['place'] as $entry ) {
-				if ( ! isset( $entry['component'], $entry['row'], $entry['slot'] ) ) {
-					continue;
-				}
-				if ( ! in_array( $entry['component'], $valid, true ) ) {
-					$warnings[] = sprintf(
-						'Unknown component "%s"; skipped.',
-						$entry['component']
-					);
-					continue;
-				}
-				$device = isset( $entry['device'] ) ? $entry['device'] : 'desktop';
-				$this->place( $layout, $entry['component'], $entry['row'], $entry['slot'], $device );
-			}
-		}
-
-		if ( ! empty( $input['remove'] ) && is_array( $input['remove'] ) ) {
-			foreach ( $input['remove'] as $entry ) {
-				if ( ! isset( $entry['component'] ) ) {
-					continue;
-				}
-				$this->remove( $layout, $entry['component'], isset( $entry['device'] ) ? $entry['device'] : null );
-			}
-		}
+		$this->remove_components( $layout, $input );
+		$warnings = $this->place_components( $layout, $input, $valid );
 
 		if ( ! $dry_run && ! empty( $input['row_style'] ) && is_array( $input['row_style'] ) ) {
 			foreach ( $input['row_style'] as $style ) {
