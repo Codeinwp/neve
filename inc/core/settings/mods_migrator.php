@@ -11,7 +11,7 @@
 
 namespace Neve\Core\Settings;
 
-use HFG\Core\Builder\Abstract_Builder;
+use HFG\Core\Builder\Footer;
 use Neve\Core\Builder_Migrator;
 
 /**
@@ -92,10 +92,9 @@ class Mods_Migrator {
 	public function get_migrated_mods() {
 		$this->migrate_mods();
 		$this->attempt_builders_migration();
-		$this->show_hidden_footer_components();
 		$this->unset_unused();
 
-		return $this->mods;
+		return $this->get_mods_with_visible_footer();
 	}
 
 	/**
@@ -154,29 +153,29 @@ class Mods_Migrator {
 	}
 
 	/**
-	 * Move the footer components their row has no column for into its last column.
+	 * Get the mods with every footer component in a column its row shows.
 	 *
-	 * @return void
+	 * @return array<string, mixed>
 	 */
-	private function show_hidden_footer_components() {
+	public function get_mods_with_visible_footer(): array {
 		$layout_mod = 'hfg_footer_layout_v2';
-		$value      = isset( $this->mods[ $layout_mod ] ) ? $this->mods[ $layout_mod ] : get_theme_mod( $layout_mod );
-		$layout     = is_string( $value ) ? json_decode( $value, true ) : null;
+		$layout     = isset( $this->mods[ $layout_mod ] ) ? $this->mods[ $layout_mod ] : get_theme_mod( $layout_mod );
 
-		if ( ! is_array( $layout ) ) {
-			return;
+		if ( ! is_string( $layout ) ) {
+			return $this->mods;
 		}
 
-		$next_layout = $layout;
-		foreach ( array_filter( $layout, 'is_array' ) as $device => $rows ) {
-			foreach ( array_filter( $rows, 'is_array' ) as $row => $slots ) {
-				$next_layout[ $device ][ $row ] = $this->fit_row_to_columns( $slots, $this->get_footer_columns( $row ) );
+		$next_layout = Footer::fit_layout_to_columns(
+			$layout,
+			function ( string $row ): int {
+				return $this->get_footer_columns( $row );
 			}
+		);
+		if ( $next_layout !== $layout ) {
+			$this->mods[ $layout_mod ] = $next_layout;
 		}
 
-		if ( $next_layout !== $layout ) {
-			$this->mods[ $layout_mod ] = wp_json_encode( $next_layout );
-		}
+		return $this->mods;
 	}
 
 	/**
@@ -186,38 +185,10 @@ class Mods_Migrator {
 	 *
 	 * @return int
 	 */
-	private function get_footer_columns( $row ) {
+	private function get_footer_columns( string $row ): int {
 		$columns_mod = 'hfg_footer_layout_' . $row . '_columns_number';
 
 		return absint( isset( $this->mods[ $columns_mod ] ) ? $this->mods[ $columns_mod ] : get_theme_mod( $columns_mod, 3 ) );
-	}
-
-	/**
-	 * Move the components of the slots past the last column into the last column.
-	 *
-	 * @param array<string, list<array{id: string}>> $slots   row slots.
-	 * @param int                                    $columns number of columns.
-	 *
-	 * @return array<string, list<array{id: string}>>
-	 */
-	private function fit_row_to_columns( $slots, $columns ) {
-		$hidden_slots = array_slice( Abstract_Builder::RENDER_SLOTS, $columns );
-		$hidden       = array_filter( array_intersect_key( $slots, array_flip( $hidden_slots ) ) );
-
-		if ( $columns < 1 || empty( $hidden ) ) {
-			return $slots;
-		}
-
-		$last_slot = Abstract_Builder::RENDER_SLOTS[ $columns - 1 ];
-		$visible   = isset( $slots[ $last_slot ] ) ? $slots[ $last_slot ] : [];
-
-		foreach ( $hidden_slots as $slot ) {
-			$visible        = array_merge( $visible, isset( $hidden[ $slot ] ) ? $hidden[ $slot ] : [] );
-			$slots[ $slot ] = [];
-		}
-		$slots[ $last_slot ] = $visible;
-
-		return $slots;
 	}
 
 	/**

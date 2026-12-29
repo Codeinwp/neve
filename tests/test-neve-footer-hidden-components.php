@@ -1,11 +1,13 @@
 <?php
 /**
- * Tests that migrated and imported footers keep their components in columns the row shows.
+ * Tests that footers show their components in the columns of the row, whatever saved them.
  *
  * @package neve
  */
 
+use HFG\Main;
 use Neve\Core\Builder_Migrator;
+use Neve\Core\Settings\Mods;
 
 /**
  * Class TestNeveFooterHiddenComponents
@@ -35,6 +37,7 @@ class TestNeveFooterHiddenComponents extends WP_UnitTestCase {
 	 */
 	public function tear_down(): void {
 		update_option( 'theme_mods_' . get_option( 'stylesheet' ), $this->theme_mods );
+		Main::get_instance()->get_builder( 'footer' )->refresh_layout_data();
 
 		parent::tear_down();
 	}
@@ -174,5 +177,105 @@ class TestNeveFooterHiddenComponents extends WP_UnitTestCase {
 
 		$mods = apply_filters( 'ti_tpc_theme_mods_pre_import', array( 'hfg_footer_layout_main_columns_number' => 1 ) );
 		$this->assertSame( array( 'footer_copyright', 'footer-menu' ), $this->main_row( $mods['hfg_footer_layout_v2'] )['desktop']['left'] );
+	}
+
+	/**
+	 * Ids of the components the footer prints in its main row, by device.
+	 *
+	 * @return array{desktop: list<string>, mobile: list<string>}
+	 */
+	private function displayed_components(): array {
+		$builder        = Main::get_instance()->get_builder( 'footer' );
+		$no_cache       = Mods::$no_cache;
+		Mods::$no_cache = true;
+		$builder->refresh_layout_data();
+		ob_start();
+		$builder->render();
+		$html           = (string) ob_get_clean();
+		Mods::$no_cache = $no_cache;
+
+		$displayed = array();
+		foreach ( array( 'desktop', 'mobile' ) as $device ) {
+			// From the main row of the device up to the next row.
+			$row = explode( 'class="footer--row ', explode( 'id="cb-row--footer-' . $device . '-main"', $html )[1] )[0];
+			preg_match_all( '/data-item-id="([^"]+)"/', $row, $ids );
+			$displayed[ $device ] = $ids[1];
+		}
+
+		return $displayed;
+	}
+
+	/**
+	 * A footer saved earlier with a component past the columns of one device displays it, and is not rewritten.
+	 */
+	public function test_a_stored_footer_displays_the_hidden_components_of_one_device(): void {
+		$layout = (string) wp_json_encode(
+			array(
+				'desktop' => array( 'main' => array( 'left' => array( array( 'id' => 'footer-one-widgets' ) ) ) ),
+				'mobile'  => array(
+					'main' => array(
+						'left'  => array( array( 'id' => 'footer-one-widgets' ) ),
+						'right' => array( array( 'id' => 'footer-two-widgets' ) ),
+					),
+				),
+			)
+		);
+		set_theme_mod( 'hfg_footer_layout_v2', $layout );
+
+		$this->assertSame(
+			array(
+				'desktop' => array( 'footer-one-widgets' ),
+				'mobile'  => array( 'footer-one-widgets', 'footer-two-widgets' ),
+			),
+			$this->displayed_components()
+		);
+		$this->assertSame( $layout, get_theme_mods()['hfg_footer_layout_v2'] );
+	}
+
+	/**
+	 * Saving only a lower column count, outside the builder, keeps every component displayed.
+	 */
+	public function test_a_lower_column_count_alone_keeps_the_components_displayed(): void {
+		$row = array(
+			'main' => array(
+				'left'    => array( array( 'id' => 'footer-one-widgets' ) ),
+				'c-right' => array( array( 'id' => 'footer-two-widgets' ) ),
+				'right'   => array( array( 'id' => 'footer-three-widgets' ) ),
+			),
+		);
+		set_theme_mod(
+			'hfg_footer_layout_v2',
+			wp_json_encode(
+				array(
+					'desktop' => $row,
+					'mobile'  => $row,
+				)
+			)
+		);
+		set_theme_mod( 'hfg_footer_layout_main_columns_number', 5 );
+		$all = array_fill_keys( array( 'desktop', 'mobile' ), array( 'footer-one-widgets', 'footer-two-widgets', 'footer-three-widgets' ) );
+		$this->assertSame( $all, $this->displayed_components() );
+
+		set_theme_mod( 'hfg_footer_layout_main_columns_number', 3 );
+
+		$this->assertSame( $all, $this->displayed_components() );
+	}
+
+	/**
+	 * A site on the old skin keeps its imported footer visible too, and its other mods as they are.
+	 */
+	public function test_import_on_the_old_skin_keeps_the_footer_visible(): void {
+		set_theme_mod( 'neve_new_skin', 'old' );
+		$mods = array(
+			'neve_body_font_size'                   => '{"desktop":15}',
+			'hfg_footer_layout_main_columns_number' => 3,
+			'hfg_footer_layout_v2'                  => $this->footer_with_hidden_menu(),
+		);
+
+		$imported = apply_filters( 'ti_tpc_theme_mods_pre_import', $mods );
+
+		$this->assertSame( array( 'footer-menu' ), $this->main_row( $imported['hfg_footer_layout_v2'] )['mobile']['center'] );
+		unset( $mods['hfg_footer_layout_v2'], $imported['hfg_footer_layout_v2'] );
+		$this->assertSame( $mods, $imported );
 	}
 }
