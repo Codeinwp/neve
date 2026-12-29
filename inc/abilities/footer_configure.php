@@ -253,7 +253,7 @@ class Footer_Configure extends Abstract_Ability {
 			}
 
 			$warnings[] = sprintf(
-				'Component "%1$s" was left as it was: the "%2$s" row has no visible "%3$s" slot. Slots it shows: %4$s. The number of columns is set in the Customizer.',
+				'The placement of "%1$s" in the "%3$s" slot was skipped: the "%2$s" row does not show that slot. Slots it shows: %4$s. The number of columns is set in the Customizer.',
 				$entry['component'],
 				$entry['row'],
 				$entry['slot'],

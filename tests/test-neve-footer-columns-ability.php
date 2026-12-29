@@ -181,6 +181,33 @@ class TestNeveFooterColumnsAbility extends WP_UnitTestCase {
 	}
 
 	/**
+	 * A refused placement does not claim that a component another entry moved stayed in place.
+	 *
+	 * @testWith ["c-left", "right"]
+	 *           ["right", "c-left"]
+	 *
+	 * @param string $first  Slot of the first entry.
+	 * @param string $second Slot of the second entry.
+	 */
+	public function test_a_refused_placement_next_to_a_valid_one( string $first, string $second ): void {
+		$this->seed_footer();
+		$place = array();
+		foreach ( array( $first, $second ) as $slot ) {
+			$place[] = array(
+				'component' => 'footer-menu',
+				'row'       => 'main',
+				'slot'      => $slot,
+			);
+		}
+
+		$result = ( new Footer_Configure() )->execute( array( 'place' => $place ) );
+
+		$this->assertSame( array( 'c-left' => array( 'footer-menu' ) ), $result['layout_summary']['rows']['desktop']['main'] );
+		$this->assertCount( 1, $result['warnings'] );
+		$this->assertStringStartsWith( 'The placement of "footer-menu" in the "right" slot was skipped', $result['warnings'][0] );
+	}
+
+	/**
 	 * A dry run gives the same warning and saves nothing.
 	 */
 	public function test_a_dry_run_reports_a_hidden_footer_slot(): void {
