@@ -64,29 +64,95 @@ class TestNeveAbilityOptionalInput extends WP_UnitTestCase {
 	}
 
 	/**
-	 * Configuring a builder without input does not save its default layout.
+	 * A configure call that changes nothing does not save the default layout.
 	 *
-	 * @dataProvider configure_abilities
+	 * @dataProvider no_change_configure_calls
 	 *
-	 * @param string $name Ability name.
-	 * @param string $mod  Theme mod of the builder's layout.
+	 * @param string                    $name  Ability name.
+	 * @param string                    $mod   Theme mod of the builder's layout.
+	 * @param array<string, mixed>|null $input The ability input.
 	 */
-	public function test_configure_without_input_saves_no_layout( string $name, string $mod ): void {
+	public function test_configure_without_changes_saves_no_layout( string $name, string $mod, ?array $input ): void {
 		remove_theme_mod( $mod );
 
-		$this->assertIsArray( wp_get_ability( $name )->execute() );
+		$this->assertIsArray( wp_get_ability( $name )->execute( $input ) );
 		$this->assertFalse( get_theme_mod( $mod ) );
 	}
 
 	/**
-	 * Both configure abilities, with their builder's layout theme mod.
+	 * Calls to both configure abilities that leave the layout as it is.
 	 *
-	 * @return array<string, array{string, string}>
+	 * @return array<string, array{string, string, array<string, mixed>|null}>
 	 */
-	public function configure_abilities(): array {
+	public function no_change_configure_calls(): array {
+		$inputs = array(
+			'no input'          => null,
+			'dry_run off'       => array( 'dry_run' => false ),
+			'nothing to place'  => array( 'place' => array() ),
+			'nothing to remove' => array( 'remove' => array() ),
+			'unknown component' => array(
+				'place' => array(
+					array(
+						'component' => 'unknown',
+						'row'       => 'main',
+						'slot'      => 'left',
+					),
+				),
+			),
+		);
+
+		$calls = array();
+		foreach ( $inputs as $label => $input ) {
+			$calls[ 'header: ' . $label ] = array( 'neve/header-configure', 'hfg_header_layout_v2', $input );
+			$calls[ 'footer: ' . $label ] = array( 'neve/footer-configure', 'hfg_footer_layout_v2', $input );
+		}
+
+		return $calls;
+	}
+
+	/**
+	 * A configure call that changes the layout saves it.
+	 */
+	public function test_configure_saves_a_changed_layout(): void {
+		remove_theme_mod( 'hfg_header_layout_v2' );
+
+		wp_get_ability( 'neve/header-configure' )->execute( array( 'remove' => array( array( 'component' => 'logo' ) ) ) );
+
+		$saved = get_theme_mod( 'hfg_header_layout_v2' );
+		$this->assertIsString( $saved );
+		$this->assertStringNotContainsString( '"logo"', $saved );
+	}
+
+	/**
+	 * An appearance update that changes nothing reports it and saves nothing.
+	 *
+	 * @dataProvider no_change_appearance_updates
+	 *
+	 * @param array<string, mixed> $input The ability input.
+	 */
+	public function test_appearance_update_without_changes_saves_nothing( array $input ): void {
+		remove_theme_mods();
+
+		$reply = wp_get_ability( 'neve/appearance-update' )->execute( $input );
+
+		$this->assertWPError( $reply );
+		$this->assertSame( 'neve_ability_no_changes', $reply->get_error_code() );
+		$this->assertEmpty( array_filter( (array) get_theme_mods() ) );
+	}
+
+	/**
+	 * Appearance updates without a value to save.
+	 *
+	 * @return array<string, array{array<string, mixed>}>
+	 */
+	public function no_change_appearance_updates(): array {
 		return array(
-			'header' => array( 'neve/header-configure', 'hfg_header_layout_v2' ),
-			'footer' => array( 'neve/footer-configure', 'hfg_footer_layout_v2' ),
+			'colors'          => array( array( 'colors' => array() ) ),
+			'color set'       => array( array( 'colors' => array( 'set' => array() ) ) ),
+			'unknown palette' => array( array( 'colors' => array( 'active_palette' => 'unknown' ) ) ),
+			'container width' => array( array( 'layout' => array( 'container_width' => array() ) ) ),
+			'button padding'  => array( array( 'buttons' => array( 'primary' => array( 'padding' => array() ) ) ) ),
+			'typography'      => array( array( 'typography' => array( 'element' => array( 'target' => 'body' ) ) ) ),
 		);
 	}
 

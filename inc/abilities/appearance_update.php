@@ -365,7 +365,8 @@ class Appearance_Update extends Abstract_Ability {
 	 * @return void
 	 */
 	private function apply_colors( array $colors, array &$updated, array &$warnings ) {
-		$global = $this->get_global_colors();
+		$current = $this->get_global_colors();
+		$global  = $current;
 
 		if ( isset( $colors['active_palette'] ) ) {
 			$name = $colors['active_palette'];
@@ -410,7 +411,10 @@ class Appearance_Update extends Abstract_Ability {
 			}
 		}
 
-		set_theme_mod( 'neve_global_colors', $global );
+		// Saving unchanged colors would pin the default palettes.
+		if ( $global !== $current ) {
+			set_theme_mod( 'neve_global_colors', $global );
+		}
 	}
 
 	/**
@@ -430,7 +434,7 @@ class Appearance_Update extends Abstract_Ability {
 			$updated[] = 'neve_headings_font_family';
 		}
 
-		if ( isset( $typography['element'] ) && is_array( $typography['element'] ) && isset( $typography['element']['target'] ) ) {
+		if ( isset( $typography['element'] ) && is_array( $typography['element'] ) && isset( $typography['element']['target'] ) && count( $typography['element'] ) > 1 ) {
 			$target = $typography['element']['target'];
 			$mod    = 'body' === $target ? 'neve_typeface_general' : 'neve_' . $target . '_typeface_general';
 
@@ -456,7 +460,7 @@ class Appearance_Update extends Abstract_Ability {
 	 * @return void
 	 */
 	private function apply_layout( array $layout, array &$updated ) {
-		if ( isset( $layout['container_width'] ) && is_array( $layout['container_width'] ) ) {
+		if ( ! empty( $layout['container_width'] ) && is_array( $layout['container_width'] ) ) {
 			$current = $this->get_responsive_theme_mod( 'neve_container_width', 1170 );
 			$merged  = array_merge( $current, $layout['container_width'] );
 			set_theme_mod( 'neve_container_width', wp_json_encode( $merged ) );
@@ -513,7 +517,7 @@ class Appearance_Update extends Abstract_Ability {
 			}
 			$cfg = $buttons[ $group ];
 
-			if ( isset( $cfg['padding'] ) && is_array( $cfg['padding'] ) ) {
+			if ( ! empty( $cfg['padding'] ) && is_array( $cfg['padding'] ) ) {
 				$current = get_theme_mod( $mods['padding'], array() );
 				$padding = $cfg['padding'];
 				set_theme_mod( $mods['padding'], $this->rec_wp_parse_args( $padding, is_array( $current ) ? $current : array() ) );

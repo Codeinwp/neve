@@ -173,7 +173,8 @@ class Footer_Configure extends Abstract_Ability {
 		}
 
 		$valid   = $this->component_ids( $builder );
-		$layout  = $this->read_layout( $builder );
+		$current = $this->read_layout( $builder );
+		$layout  = $current;
 		$dry_run = ! empty( $input['dry_run'] );
 
 		// Editing the copyright is a Neve Pro feature. Check it before anything
@@ -211,8 +212,8 @@ class Footer_Configure extends Abstract_Ability {
 
 		$components = $this->apply_components( $builder, $input, $layout, $dry_run, $warnings );
 
-		// Without input there is nothing to save, and saving would pin the default layout.
-		if ( ! $dry_run && ! empty( $input ) ) {
+		// Saving an unchanged layout would pin the default one.
+		if ( ! $dry_run && $layout !== $current ) {
 			set_theme_mod( $this->layout_mod( 'footer' ), wp_json_encode( $layout ) );
 		}
 
