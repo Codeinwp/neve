@@ -375,7 +375,7 @@ class Metabox_Settings {
 
 		$desktop_value = $container === 'contained'
 			? sprintf( $contained_width, $meta_value )
-			: 'calc(' . $meta_value . '% + ' . ( Config::CONTENT_DEFAULT_PADDING / 2 ) . 'px)';
+			: 'calc((100vw + ' . Config::CONTENT_DEFAULT_PADDING . 'px) * ' . $meta_value . ' / 100 - ' . Config::CONTENT_DEFAULT_PADDING . 'px)';
 
 		$style = $extra_css . '
 		@media(min-width: 960px) {

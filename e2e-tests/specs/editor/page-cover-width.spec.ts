@@ -174,6 +174,46 @@ test.describe('Aligned block content', () => {
 		});
 	}
 
+	for (const [source, settings, meta] of [
+		['Customizer', { neve_single_post_content_width: 60 }, {}],
+		[
+			'individual',
+			{},
+			{
+				neve_meta_enable_content_width: 'on',
+				neve_meta_content_width: 60,
+			},
+		],
+	] as const) {
+		test(`follows the ${source} content width of a full-width post`, async ({
+			page,
+			request,
+			baseURL,
+		}) => {
+			const testName = `alignedFluidPost-${source}`;
+			await page.setViewportSize({ width: 1400, height: 800 });
+			await setCustomizeSettings(testName, settings, {
+				request,
+				baseURL,
+			});
+			const link = await createContent(
+				request,
+				'posts',
+				`Cover fluid post ${source}`,
+				CONTENT,
+				{ neve_meta_container: 'full-width', ...meta }
+			);
+			await page.goto(`${link}?test_name=${testName}`);
+
+			const column = await getContentBox(page, '.nv-single-post-wrap');
+			expect(column.width).toBe(828);
+			expectSameBox(
+				await getBox(page, '.wp-block-cover.alignfull', INNER),
+				column
+			);
+		});
+	}
+
 	test('stays wide in a full-width container', async ({ page, request }) => {
 		await page.goto(
 			await createContent(
@@ -250,11 +290,27 @@ test.describe('Aligned block content in the Customizer preview', () => {
 		);
 	};
 
-	for (const [type, setting, column] of [
-		['pages', 'neve_other_pages_content_width', '.nv-single-page-wrap'],
-		['posts', 'neve_single_post_content_width', '.nv-single-post-wrap'],
+	for (const [type, container, setting, column] of [
+		[
+			'pages',
+			'contained',
+			'neve_other_pages_content_width',
+			'.nv-single-page-wrap',
+		],
+		[
+			'posts',
+			'contained',
+			'neve_single_post_content_width',
+			'.nv-single-post-wrap',
+		],
+		[
+			'posts',
+			'full-width',
+			'neve_single_post_content_width',
+			'.nv-single-post-wrap',
+		],
 	] as const) {
-		test(`follows the content width of ${type}`, async ({
+		test(`follows the content width of ${container} ${type}`, async ({
 			page,
 			request,
 			baseURL,
@@ -270,8 +326,9 @@ test.describe('Aligned block content in the Customizer preview', () => {
 			const link = await createContent(
 				request,
 				type,
-				`Cover preview ${type}`,
-				CONTENT
+				`Cover preview ${container} ${type}`,
+				CONTENT,
+				{ neve_meta_container: container }
 			);
 			const preview = await openPreview(
 				page,

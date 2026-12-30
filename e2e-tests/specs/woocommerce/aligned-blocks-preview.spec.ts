@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { setCustomizeSettings } from '../../utils';
 import {
 	CONTENT,
 	INNER,
@@ -7,18 +8,50 @@ import {
 	deleteCreatedContent,
 	expectSameBox,
 	getBox,
+	getContentBox,
 	openPreview,
 	setSetting,
 } from '../../aligned-blocks';
 
-test.describe('Aligned product content in the Customizer preview', () => {
+test.describe('Aligned product content', () => {
 	test.use({ viewport: VIEWPORT });
 
 	test.afterEach(async ({ request }) => {
 		await deleteCreatedContent(request);
 	});
 
-	test('follows the product content width', async ({ page, request }) => {
+	test('follows the column of a full-width product', async ({
+		page,
+		request,
+		baseURL,
+	}) => {
+		await setCustomizeSettings(
+			'alignedFluidProduct',
+			{ neve_single_product_content_width: 60 },
+			{ request, baseURL }
+		);
+		const link = await createContent(
+			request,
+			'product',
+			'Cover fluid product',
+			CONTENT,
+			{ neve_meta_container: 'full-width' }
+		);
+		await page.goto(`${link}?test_name=alignedFluidProduct`);
+
+		await expect(
+			page.locator('.container-fluid.shop-container')
+		).toHaveCount(1);
+		expectSameBox(
+			await getBox(page, '.neve-main .wp-block-cover.alignfull', INNER),
+			await getContentBox(page, '.nv-shop.col')
+		);
+	});
+
+	test('follows the product content width in the Customizer preview', async ({
+		page,
+		request,
+	}) => {
 		const link = await createContent(
 			request,
 			'product',

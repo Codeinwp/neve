@@ -154,4 +154,18 @@ class TestNeveMetaboxContentWidth extends WP_UnitTestCase {
 		$this->assertStringContainsString( 'calc(min(var(--container), 100vw) * 100 / 100 - 30px)', $styles );
 		$this->assertStringContainsString( 'calc(min(var(--container), 100vw) * 60 / 100 - 30px)', $styles );
 	}
+
+	/**
+	 * Full-width and wide blocks follow the content column in a full-width layout.
+	 */
+	public function test_blocks_follow_the_column_in_full_width_layout(): void {
+		update_post_meta( $this->page_id, Metabox_Settings::CONTAINER, 'full-width' );
+		update_post_meta( $this->page_id, Metabox_Settings::ENABLE_CONTENT_WIDTH, 'on' );
+		update_post_meta( $this->page_id, Metabox_Settings::CONTENT_WIDTH, 60 );
+
+		( new Metabox_Settings() )->content_width();
+		$styles = implode( '', (array) wp_styles()->get_data( 'neve-style', 'after' ) );
+
+		$this->assertStringContainsString( 'calc((100vw + 30px) * 60 / 100 - 30px)', $styles );
+	}
 }

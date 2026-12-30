@@ -998,8 +998,7 @@ if (
 		alignedContainers: {
 			'.archive-container .nv-index-posts': {
 				contained: 'body .container.archive-container .nv-index-posts',
-				fluidColumn:
-					'body .container-fluid.archive-container .nv-index-posts',
+				fluid: 'body .container-fluid.archive-container .nv-index-posts',
 			},
 			'.single-post-container .nv-single-post-wrap': {
 				contained: '.single-post-container',
@@ -1026,8 +1025,7 @@ if (
 				sidebar:
 					'.archive.woocommerce .shop-container .nv-sidebar-wrap',
 				contained: '.archive.woocommerce .container.shop-container',
-				fluidColumn:
-					'.archive.woocommerce .container-fluid.shop-container',
+				fluid: '.archive.woocommerce .container-fluid.shop-container',
 			},
 			neve_single_product_content_width: {
 				content: '.single-product .shop-container .nv-shop.col',
@@ -1083,7 +1081,7 @@ if (
 
 						const alignedInner =
 							':is(.alignfull, .alignwide) > [class*="__inner-container"]';
-						const { contained, fluid, fluidColumn } = {
+						const { contained, fluid } = {
 							...self.alignedContainers[args.content],
 							...args,
 						};
@@ -1091,10 +1089,7 @@ if (
 							style += `${contained} ${alignedInner} { max-width: calc(min(var(--container), 100vw) * ${newval} / 100 - 30px); }`;
 						}
 						if (fluid) {
-							style += `${fluid} ${alignedInner} { max-width: calc(${newval}% + 15px); }`;
-						}
-						if (fluidColumn) {
-							style += `${fluidColumn} ${alignedInner} { max-width: calc((100vw + 30px) * ${newval} / 100 - 30px); }`;
+							style += `${fluid} ${alignedInner} { max-width: calc((100vw + 30px) * ${newval} / 100 - 30px); }`;
 						}
 
 						style += '}';

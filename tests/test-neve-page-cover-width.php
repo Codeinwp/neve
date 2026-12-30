@@ -38,6 +38,7 @@ class TestNevePageCoverWidth extends WP_UnitTestCase {
 		remove_theme_mod( Config::MODS_ARCHIVE_CONTENT_WIDTH );
 		remove_theme_mod( Config::MODS_SHOP_ARCHIVE_CONTENT_WIDTH );
 		remove_theme_mod( Config::MODS_SITEWIDE_CONTENT_WIDTH );
+		remove_theme_mod( Config::MODS_SINGLE_CONTENT_WIDTH );
 		remove_theme_mod( Config::MODS_CONTAINER_WIDTH );
 		remove_theme_mod( Config::MODS_ADVANCED_LAYOUT_OPTIONS );
 		Mods::$no_cache = $this->previous_no_cache;
@@ -53,6 +54,17 @@ class TestNevePageCoverWidth extends WP_UnitTestCase {
 	 */
 	private static function contained( int $percent ): string {
 		return 'calc(min(var(--container), 100vw) * ' . $percent . ' / 100 - 30px)';
+	}
+
+	/**
+	 * Get the expected width of content in a full-width layout.
+	 *
+	 * @param int $percent Content width, in percent.
+	 *
+	 * @return string
+	 */
+	private static function fluid( int $percent ): string {
+		return 'calc((100vw + 30px) * ' . $percent . ' / 100 - 30px)';
 	}
 
 	/**
@@ -145,7 +157,7 @@ class TestNevePageCoverWidth extends WP_UnitTestCase {
 	public function test_archive_in_full_width_container(): void {
 		set_theme_mod( Config::MODS_ARCHIVE_CONTENT_WIDTH, 60 );
 
-		$this->assertSame( [ 'calc((100vw + 30px) * 60 / 100 - 30px)' ], $this->get_widths( 'body .container-fluid.archive-container .nv-index-posts' ) );
+		$this->assertSame( [ self::fluid( 100 ), self::fluid( 60 ) ], $this->get_widths( 'body .container-fluid.archive-container .nv-index-posts' ) );
 	}
 
 	/**
@@ -158,7 +170,7 @@ class TestNevePageCoverWidth extends WP_UnitTestCase {
 		set_theme_mod( Config::MODS_SHOP_ARCHIVE_CONTENT_WIDTH, 60 );
 
 		$this->assertSame( [ self::contained( 100 ), self::contained( 60 ) ], $this->get_widths( '.archive.woocommerce .container.shop-container' ) );
-		$this->assertSame( [ 'calc((100vw + 30px) * 60 / 100 - 30px)' ], $this->get_widths( '.archive.woocommerce .container-fluid.shop-container' ) );
+		$this->assertSame( [ self::fluid( 100 ), self::fluid( 60 ) ], $this->get_widths( '.archive.woocommerce .container-fluid.shop-container' ) );
 	}
 
 	/**
@@ -170,7 +182,17 @@ class TestNevePageCoverWidth extends WP_UnitTestCase {
 		}
 
 		$this->assertSame( [ self::contained( 100 ), self::contained( 100 ) ], $this->get_widths( '.single-product', 'alignwide' ) );
-		$this->assertSame( [ 'calc(100% + 15px)' ], $this->get_widths( '.single-product .container-fluid', 'alignwide' ) );
+		$this->assertSame( [ self::fluid( 100 ), self::fluid( 100 ) ], $this->get_widths( '.single-product .container-fluid', 'alignwide' ) );
+	}
+
+	/**
+	 * Posts in a full-width container follow the width of their column.
+	 */
+	public function test_post_in_full_width_container(): void {
+		set_theme_mod( Config::MODS_SINGLE_CONTENT_WIDTH, 60 );
+		$this->go_to( (string) get_permalink( self::factory()->post->create() ) );
+
+		$this->assertSame( [ self::fluid( 100 ), self::fluid( 60 ) ], $this->get_widths( '.container-fluid.single-post-container' ) );
 	}
 
 	/**
@@ -190,6 +212,7 @@ class TestNevePageCoverWidth extends WP_UnitTestCase {
 		set_theme_mod( Config::MODS_SITEWIDE_CONTENT_WIDTH, 60 );
 
 		$this->assertSame( [ self::contained( 100 ), self::contained( 60 ) ], $this->get_widths( '' ) );
+		$this->assertSame( [ self::fluid( 100 ), self::fluid( 60 ) ], $this->get_widths( '.container-fluid' ) );
 	}
 
 	/**

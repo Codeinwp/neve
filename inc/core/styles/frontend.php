@@ -391,13 +391,7 @@ class Frontend extends Generator {
 				],
 			];
 			$this->_subscribers['.container-fluid .alignfull > [class*="__inner-container"], .container-fluid .alignwide > [class*="__inner-container"]'] = [
-				Config::CSS_PROP_MAX_WIDTH => [
-					Dynamic_Selector::META_KEY         => Config::MODS_SITEWIDE_CONTENT_WIDTH,
-					Dynamic_Selector::META_DEVICE_ONLY => Dynamic_Selector::DESKTOP,
-					Dynamic_Selector::META_FILTER      => function ( $css_prop, $value, $meta, $device ) {
-						return sprintf( 'max-width:calc(%s%% + %spx)', $value, Config::CONTENT_DEFAULT_PADDING / 2 );
-					},
-				],
+				Config::CSS_PROP_MAX_WIDTH => $this->get_fluid_inner_container_width_rule( Config::MODS_SITEWIDE_CONTENT_WIDTH, 70 ),
 			];
 			$this->_subscribers['.nv-sidebar-wrap, .nv-sidebar-wrap.shop-sidebar'] = [
 				Config::CSS_PROP_MAX_WIDTH => [
@@ -565,15 +559,7 @@ class Frontend extends Generator {
 			Config::CSS_PROP_MAX_WIDTH => $this->get_inner_container_width_rule( $mod_key, $default ),
 		];
 		$this->_subscribers[ $this->get_aligned_inner_selector( [ $body . ' .container-fluid' . $container ] ) ] = [
-			Config::CSS_PROP_MAX_WIDTH => [
-				Dynamic_Selector::META_KEY         => $mod_key,
-				Dynamic_Selector::META_DEFAULT     => $default,
-				Dynamic_Selector::META_DEVICE_ONLY => Dynamic_Selector::DESKTOP,
-				Dynamic_Selector::META_FILTER      => function ( $css_prop, $value, $meta, $device ) {
-					// The row is wider than the viewport by the column padding.
-					return sprintf( 'max-width:calc((100vw + %1$spx) * %2$s / 100 - %1$spx)', Config::CONTENT_DEFAULT_PADDING, $value );
-				},
-			],
+			Config::CSS_PROP_MAX_WIDTH => $this->get_fluid_inner_container_width_rule( $mod_key, $default ),
 		];
 	}
 
@@ -608,6 +594,19 @@ class Frontend extends Generator {
 	}
 
 	/**
+	 * Get the max-width declaration for content in a full-width layout.
+	 *
+	 * The row is wider than the viewport by the column padding.
+	 *
+	 * @param int|float|numeric-string $percent Content width, in percent of the row.
+	 *
+	 * @return string
+	 */
+	private function get_fluid_max_width( $percent ): string {
+		return sprintf( 'max-width:calc((100vw + %1$spx) * %2$s / 100 - %1$spx)', Config::CONTENT_DEFAULT_PADDING, $percent );
+	}
+
+	/**
 	 * Get the max-width rule for the inner container of aligned blocks in a contained layout.
 	 *
 	 * @param string $mod_key Content width theme mod key.
@@ -636,15 +635,19 @@ class Frontend extends Generator {
 	 * @param string $mod_key Content width theme mod key.
 	 * @param int    $default Default content width, in percent.
 	 *
-	 * @return array{key: string, default: int, device_only: 'desktop', filter: \Closure(string, mixed, array<string, mixed>, string): string}
+	 * @return array{key: string, default: int, is_responsive: true, filter: \Closure(string, mixed, array<string, mixed>, string): string}
 	 */
 	private function get_fluid_inner_container_width_rule( string $mod_key, int $default ): array {
 		return [
-			Dynamic_Selector::META_KEY         => $mod_key,
-			Dynamic_Selector::META_DEFAULT     => $default,
-			Dynamic_Selector::META_DEVICE_ONLY => Dynamic_Selector::DESKTOP,
-			Dynamic_Selector::META_FILTER      => function ( $css_prop, $value, $meta, $device ) {
-				return sprintf( 'max-width:calc(%s%% + %spx)', $value, Config::CONTENT_DEFAULT_PADDING / 2 );
+			Dynamic_Selector::META_KEY           => $mod_key,
+			Dynamic_Selector::META_DEFAULT       => $default,
+			Dynamic_Selector::META_IS_RESPONSIVE => true,
+			Dynamic_Selector::META_FILTER        => function ( $css_prop, $value, $meta, $device ) {
+				if ( $device === Dynamic_Selector::DESKTOP ) {
+					return is_numeric( $value ) ? $this->get_fluid_max_width( $value ) : '';
+				}
+
+				return $device === Dynamic_Selector::MOBILE ? $this->get_fluid_max_width( 100 ) : '';
 			},
 		];
 	}
