@@ -470,6 +470,27 @@ abstract class Abstract_Ability {
 	}
 
 	/**
+	 * Drop nested objects that hold no value, at any depth: stored, they would replace the theme default.
+	 *
+	 * @param array<mixed> $values Input values.
+	 * @return array<mixed>
+	 */
+	public static function without_empty_objects( array $values ) {
+		foreach ( $values as $key => $value ) {
+			if ( ! is_array( $value ) ) {
+				continue;
+			}
+
+			$values[ $key ] = self::without_empty_objects( $value );
+			if ( empty( $values[ $key ] ) ) {
+				unset( $values[ $key ] );
+			}
+		}
+
+		return $values;
+	}
+
+	/**
 	 * Recursive wp_parse_args.
 	 *
 	 * @param array<mixed> $target  The values to apply.

@@ -397,6 +397,29 @@ class Display_Fields {
 	}
 
 	/**
+	 * Whether a prepared per-device value only repeats the default of a theme mod that has no saved value.
+	 *
+	 * @param string $mod   Theme mod name.
+	 * @param mixed  $value Value from prepare_group().
+	 * @return bool
+	 */
+	public static function is_unsaved_default( $mod, $value ) {
+		if ( ! is_string( $value ) || false !== get_theme_mod( $mod ) ) {
+			return false;
+		}
+
+		foreach ( self::GROUPS as $group ) {
+			foreach ( self::get_fields( $group ) as $field ) {
+				if ( $mod === $field['mod'] && 'responsive_int' === $field['type'] ) {
+					return wp_json_encode( $field['default'] ) === $value;
+				}
+			}
+		}
+
+		return false;
+	}
+
+	/**
 	 * Validate one value and convert it to its stored form.
 	 *
 	 * @param array<mixed> $field Field definition.

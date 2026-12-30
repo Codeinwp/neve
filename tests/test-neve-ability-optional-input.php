@@ -153,7 +153,165 @@ class TestNeveAbilityOptionalInput extends WP_UnitTestCase {
 			'container width' => array( array( 'layout' => array( 'container_width' => array() ) ) ),
 			'button padding'  => array( array( 'buttons' => array( 'primary' => array( 'padding' => array() ) ) ) ),
 			'typography'      => array( array( 'typography' => array( 'element' => array( 'target' => 'body' ) ) ) ),
+			'font size'       => array(
+				array(
+					'typography' => array(
+						'element' => array(
+							'target'   => 'body',
+							'fontSize' => array(),
+						),
+					),
+				),
+			),
+			'font suffix'     => array(
+				array(
+					'typography' => array(
+						'element' => array(
+							'target'   => 'body',
+							'fontSize' => array( 'suffix' => array() ),
+						),
+					),
+				),
+			),
+			'button font'     => array( array( 'buttons' => array( 'primary' => array( 'fontSize' => array() ) ) ) ),
+			'button radius'   => array( array( 'buttons' => array( 'secondary' => array( 'radius' => array() ) ) ) ),
 		);
+	}
+
+	/**
+	 * A per-device update saves the values of the other devices only when the call changes one.
+	 *
+	 * @dataProvider per_device_updates
+	 *
+	 * @param string                  $mod   Theme mod the update writes.
+	 * @param array<string, mixed>    $input The ability input.
+	 * @param array<string, int>|null $saved The saved widths or columns, null when none are saved.
+	 */
+	public function test_per_device_update_does_not_pin_defaults( string $mod, array $input, ?array $saved ): void {
+		remove_theme_mods();
+
+		$reply = wp_get_ability( 'neve/appearance-update' )->execute( $input );
+
+		$this->assertIsArray( $reply );
+		$this->assertSame( array( $mod ), $reply['updated'] );
+		$this->assertEquals( $saved, json_decode( (string) get_theme_mod( $mod, 'null' ), true ) );
+	}
+
+	/**
+	 * Updates of one device, with the default value and with a new one.
+	 *
+	 * @return array<string, array{string, array<string, mixed>, array<string, int>|null}>
+	 */
+	public function per_device_updates(): array {
+		return array(
+			'default width'   => array( 'neve_container_width', array( 'layout' => array( 'container_width' => array( 'desktop' => 1170 ) ) ), null ),
+			'new width'       => array(
+				'neve_container_width',
+				array( 'layout' => array( 'container_width' => array( 'desktop' => 1200 ) ) ),
+				array(
+					'mobile'  => 748,
+					'tablet'  => 992,
+					'desktop' => 1200,
+				),
+			),
+			'default columns' => array( 'neve_grid_layout', array( 'blog' => array( 'columns' => array( 'desktop' => 3 ) ) ), null ),
+			'new columns'     => array(
+				'neve_grid_layout',
+				array( 'blog' => array( 'columns' => array( 'desktop' => 4 ) ) ),
+				array(
+					'mobile'  => 1,
+					'tablet'  => 2,
+					'desktop' => 4,
+				),
+			),
+		);
+	}
+
+	/**
+	 * The site state reports the container width the theme renders when none is saved.
+	 */
+	public function test_site_state_reports_the_default_container_width(): void {
+		remove_theme_mod( 'neve_container_width' );
+
+		$state = wp_get_ability( 'neve/site-get-state' )->execute( array( 'include' => array( 'layout' ) ) );
+
+		$this->assertSame(
+			array(
+				'mobile'  => 748,
+				'tablet'  => 992,
+				'desktop' => 1170,
+			),
+			$state['layout']['container_width']
+		);
+	}
+
+	/**
+	 * Row styles without a value leave the saved ones, and the theme defaults, alone.
+	 */
+	public function test_empty_row_style_saves_nothing(): void {
+		remove_theme_mods();
+		set_theme_mod( 'hfg_header_layout_main_height', '{"mobile":10,"tablet":20,"desktop":30}' );
+
+		$style = array(
+			'height'     => array(),
+			'background' => array(),
+		);
+		wp_get_ability( 'neve/header-configure' )->execute(
+			array(
+				'row_style' => array(
+					array( 'row' => 'main' ) + $style,
+					array( 'row' => 'top' ) + $style,
+				),
+			)
+		);
+
+		$this->assertSame( '{"mobile":10,"tablet":20,"desktop":30}', get_theme_mod( 'hfg_header_layout_main_height' ) );
+		$this->assertFalse( get_theme_mod( 'hfg_header_layout_top_height' ) );
+		$this->assertFalse( get_theme_mod( 'hfg_header_layout_top_background' ) );
+	}
+
+	/**
+	 * Component settings that repeat the default, or hold no value, are not saved.
+	 */
+	public function test_unchanged_component_settings_are_not_saved(): void {
+		remove_theme_mods();
+
+		$reply = wp_get_ability( 'neve/header-configure' )->execute(
+			array(
+				'components' => array(
+					array(
+						'component' => 'logo',
+						'settings'  => array( 'max_width' => array( 'desktop' => 120 ) ),
+					),
+					array(
+						'component' => 'primary-menu',
+						'settings'  => array( 'component_typeface' => array( 'fontSize' => array() ) ),
+					),
+				),
+			)
+		);
+
+		$this->assertEquals( 120, $reply['components']['logo']['max_width']['mobile'] );
+		$this->assertFalse( get_theme_mod( 'logo_max_width' ) );
+		$this->assertFalse( get_theme_mod( 'primary-menu_component_typeface' ) );
+	}
+
+	/**
+	 * A later entry of the same call can set a component back to its default.
+	 */
+	public function test_component_setting_returns_to_its_default_within_a_call(): void {
+		remove_theme_mods();
+
+		$entries = array();
+		foreach ( array( 200, 120 ) as $width ) {
+			$entries[] = array(
+				'component' => 'logo',
+				'settings'  => array( 'max_width' => array( 'desktop' => $width ) ),
+			);
+		}
+		wp_get_ability( 'neve/header-configure' )->execute( array( 'components' => $entries ) );
+
+		$this->assertEquals( 120, json_decode( (string) get_theme_mod( 'logo_max_width' ), true )['desktop'] );
 	}
 
 	/**

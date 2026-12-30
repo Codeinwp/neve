@@ -309,7 +309,9 @@ class Appearance_Update extends Abstract_Ability {
 		}
 
 		foreach ( $display_mods as $mod => $value ) {
-			set_theme_mod( $mod, $value );
+			if ( ! Display_Fields::is_unsaved_default( $mod, $value ) ) {
+				set_theme_mod( $mod, $value );
+			}
 			$updated[] = $mod;
 		}
 
@@ -425,6 +427,8 @@ class Appearance_Update extends Abstract_Ability {
 	 * @return void
 	 */
 	private function apply_typography( array $typography, array &$updated ) {
+		$typography = self::without_empty_objects( $typography );
+
 		if ( isset( $typography['body_font'] ) ) {
 			set_theme_mod( 'neve_body_font_family', sanitize_text_field( $typography['body_font'] ) );
 			$updated[] = 'neve_body_font_family';
@@ -461,9 +465,12 @@ class Appearance_Update extends Abstract_Ability {
 	 */
 	private function apply_layout( array $layout, array &$updated ) {
 		if ( ! empty( $layout['container_width'] ) && is_array( $layout['container_width'] ) ) {
-			$current = $this->get_responsive_theme_mod( 'neve_container_width', 1170 );
+			$current = $this->get_container_width();
 			$merged  = array_merge( $current, $layout['container_width'] );
-			set_theme_mod( 'neve_container_width', wp_json_encode( $merged ) );
+			// Saving an unchanged width would pin the default one.
+			if ( $merged !== $current ) {
+				set_theme_mod( 'neve_container_width', wp_json_encode( $merged ) );
+			}
 			$updated[] = 'neve_container_width';
 		}
 
@@ -498,7 +505,8 @@ class Appearance_Update extends Abstract_Ability {
 	 * @return void
 	 */
 	private function apply_buttons( array $buttons, array &$updated, array &$warnings ) {
-		$groups = array(
+		$buttons = self::without_empty_objects( $buttons );
+		$groups  = array(
 			'primary'   => array(
 				'padding'    => 'neve_button_padding',
 				'typeface'   => 'neve_button_typeface',

@@ -231,6 +231,7 @@ trait Builder_Configure {
 		$prefix   = 'hfg_' . $builder->get_id() . '_layout_' . $row;
 		$warnings = array();
 
+		$style = self::without_empty_objects( $style );
 		if ( isset( $style['height'] ) ) {
 			set_theme_mod( $prefix . '_height', $builder->sanitize_responsive_int_json( $style['height'] ) );
 		}
@@ -346,7 +347,7 @@ trait Builder_Configure {
 				}
 
 				$values[ $setting['id'] ] = $prepared['value'];
-				if ( ! $dry_run ) {
+				if ( ! $dry_run && $prepared['changed'] ) {
 					set_theme_mod( $setting['id'], $prepared['value'] );
 				}
 				if ( $prepared['adjusted'] ) {
