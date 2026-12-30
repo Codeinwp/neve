@@ -162,6 +162,18 @@ class TestNevePageCoverWidth extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Wide blocks on contained products keep the contained limit.
+	 */
+	public function test_wide_content_on_contained_product(): void {
+		if ( ! class_exists( 'WooCommerce', false ) ) {
+			require_once __DIR__ . '/stubs/woocommerce-cart.php';
+		}
+
+		$this->assertSame( [ self::contained( 100 ), self::contained( 100 ) ], $this->get_widths( '.single-product', 'alignwide' ) );
+		$this->assertSame( [ 'calc(100% + 15px)' ], $this->get_widths( '.single-product .container-fluid', 'alignwide' ) );
+	}
+
+	/**
 	 * A non-numeric container width does not break the limit.
 	 */
 	public function test_non_numeric_container_width_does_not_break_the_limit(): void {

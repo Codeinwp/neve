@@ -533,10 +533,10 @@ class Frontend extends Generator {
 			],
 		];
 
-		$this->_subscribers['.single-product .alignfull > [class*="__inner-container"], .single-product .alignwide > [class*="__inner-container"]']                  = [
+		$this->_subscribers['.single-product .alignfull > [class*="__inner-container"], .single-product .alignwide > [class*="__inner-container"]']                                   = [
 			Config::CSS_PROP_MAX_WIDTH => $this->get_inner_container_width_rule( Config::MODS_SHOP_SINGLE_CONTENT_WIDTH, $this->sidebar_layout_width_default( Config::MODS_SHOP_SINGLE_CONTENT_WIDTH ) ),
 		];
-		$this->_subscribers['.single-product .container-fluid .alignfull > [class*="__inner-container"], .single-product .alignwide > [class*="__inner-container"]'] = [
+		$this->_subscribers['.single-product .container-fluid .alignfull > [class*="__inner-container"], .single-product .container-fluid .alignwide > [class*="__inner-container"]'] = [
 			Config::CSS_PROP_MAX_WIDTH => $this->get_fluid_inner_container_width_rule( Config::MODS_SHOP_SINGLE_CONTENT_WIDTH, $this->sidebar_layout_width_default( Config::MODS_SHOP_SINGLE_CONTENT_WIDTH ) ),
 		];
 		$this->_subscribers['.single-product .neve-main > .shop-container .nv-sidebar-wrap'] = [
