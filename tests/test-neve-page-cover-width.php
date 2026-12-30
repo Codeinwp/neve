@@ -53,7 +53,7 @@ class TestNevePageCoverWidth extends WP_UnitTestCase {
 	 * @return string
 	 */
 	private static function contained( int $percent ): string {
-		return 'calc(min(var(--container), 100vw) * ' . $percent . ' / 100 - 30px)';
+		return 'calc(min(var(--container), var(--nv-viewport, 100vw)) * ' . $percent . ' / 100 - 30px)';
 	}
 
 	/**
@@ -64,7 +64,7 @@ class TestNevePageCoverWidth extends WP_UnitTestCase {
 	 * @return string
 	 */
 	private static function fluid( int $percent ): string {
-		return 'calc((100vw + 30px) * ' . $percent . ' / 100 - 30px)';
+		return 'calc((var(--nv-viewport, 100vw) + 30px) * ' . $percent . ' / 100 - 30px)';
 	}
 
 	/**

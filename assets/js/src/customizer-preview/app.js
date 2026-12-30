@@ -1081,15 +1081,16 @@ if (
 
 						const alignedInner =
 							':is(.alignfull, .alignwide) > [class*="__inner-container"]';
+						const viewport = 'var(--nv-viewport, 100vw)';
 						const { contained, fluid } = {
 							...self.alignedContainers[args.content],
 							...args,
 						};
 						if (contained) {
-							style += `${contained} ${alignedInner} { max-width: calc(min(var(--container), 100vw) * ${newval} / 100 - 30px); }`;
+							style += `${contained} ${alignedInner} { max-width: calc(min(var(--container), ${viewport}) * ${newval} / 100 - 30px); }`;
 						}
 						if (fluid) {
-							style += `${fluid} ${alignedInner} { max-width: calc((100vw + 30px) * ${newval} / 100 - 30px); }`;
+							style += `${fluid} ${alignedInner} { max-width: calc((${viewport} + 30px) * ${newval} / 100 - 30px); }`;
 						}
 
 						style += '}';

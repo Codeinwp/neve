@@ -590,7 +590,7 @@ class Frontend extends Generator {
 	 * @return string
 	 */
 	private function get_contained_max_width( $percent ): string {
-		return sprintf( 'max-width:calc(min(var(--container), 100vw) * %s / 100 - %spx)', $percent, Config::CONTENT_DEFAULT_PADDING );
+		return sprintf( 'max-width:calc(min(var(--container), %s) * %s / 100 - %spx)', Config::CSS_VIEWPORT_WIDTH, $percent, Config::CONTENT_DEFAULT_PADDING );
 	}
 
 	/**
@@ -603,7 +603,7 @@ class Frontend extends Generator {
 	 * @return string
 	 */
 	private function get_fluid_max_width( $percent ): string {
-		return sprintf( 'max-width:calc((100vw + %1$spx) * %2$s / 100 - %1$spx)', Config::CONTENT_DEFAULT_PADDING, $percent );
+		return sprintf( 'max-width:calc((%1$s + %2$spx) * %3$s / 100 - %2$spx)', Config::CSS_VIEWPORT_WIDTH, Config::CONTENT_DEFAULT_PADDING, $percent );
 	}
 
 	/**

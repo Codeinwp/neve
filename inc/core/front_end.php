@@ -472,6 +472,8 @@ class Front_End {
 		if ( ! empty( $inline_scripts ) ) {
 			wp_add_inline_script( 'neve-script', $inline_scripts );
 		}
+		// Keeps Config::CSS_VIEWPORT_WIDTH equal to the width available next to the scrollbar.
+		wp_add_inline_script( 'neve-script', 'window.ResizeObserver&&new ResizeObserver(()=>{const e=document.documentElement;e.style.setProperty("--nv-viewport",e.clientWidth+"px")}).observe(document.documentElement);' );
 
 		if ( class_exists( 'WooCommerce', false ) && is_woocommerce() ) {
 			wp_register_script( 'neve-shop-script', NEVE_ASSETS_URL . 'js/build/modern/shop.js', array(), NEVE_VERSION, true );

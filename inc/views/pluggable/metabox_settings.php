@@ -363,7 +363,7 @@ class Metabox_Settings {
 				$hide_sidebar = 'display: none;';
 			}
 		}
-		$contained_width = 'calc(min(var(--container), 100vw) * %s / 100 - ' . Config::CONTENT_DEFAULT_PADDING . 'px)';
+		$contained_width = 'calc(min(var(--container), ' . Config::CSS_VIEWPORT_WIDTH . ') * %s / 100 - ' . Config::CONTENT_DEFAULT_PADDING . 'px)';
 		$extra_css       = '';
 		if ( $container === 'contained' ) {
 			$extra_css = '
@@ -375,7 +375,7 @@ class Metabox_Settings {
 
 		$desktop_value = $container === 'contained'
 			? sprintf( $contained_width, $meta_value )
-			: 'calc((100vw + ' . Config::CONTENT_DEFAULT_PADDING . 'px) * ' . $meta_value . ' / 100 - ' . Config::CONTENT_DEFAULT_PADDING . 'px)';
+			: 'calc((' . Config::CSS_VIEWPORT_WIDTH . ' + ' . Config::CONTENT_DEFAULT_PADDING . 'px) * ' . $meta_value . ' / 100 - ' . Config::CONTENT_DEFAULT_PADDING . 'px)';
 
 		$style = $extra_css . '
 		@media(min-width: 960px) {

@@ -151,8 +151,8 @@ class TestNeveMetaboxContentWidth extends WP_UnitTestCase {
 		( new Metabox_Settings() )->content_width();
 		$styles = implode( '', (array) wp_styles()->get_data( 'neve-style', 'after' ) );
 
-		$this->assertStringContainsString( 'calc(min(var(--container), 100vw) * 100 / 100 - 30px)', $styles );
-		$this->assertStringContainsString( 'calc(min(var(--container), 100vw) * 60 / 100 - 30px)', $styles );
+		$this->assertStringContainsString( 'calc(min(var(--container), var(--nv-viewport, 100vw)) * 100 / 100 - 30px)', $styles );
+		$this->assertStringContainsString( 'calc(min(var(--container), var(--nv-viewport, 100vw)) * 60 / 100 - 30px)', $styles );
 	}
 
 	/**
@@ -166,6 +166,6 @@ class TestNeveMetaboxContentWidth extends WP_UnitTestCase {
 		( new Metabox_Settings() )->content_width();
 		$styles = implode( '', (array) wp_styles()->get_data( 'neve-style', 'after' ) );
 
-		$this->assertStringContainsString( 'calc((100vw + 30px) * 60 / 100 - 30px)', $styles );
+		$this->assertStringContainsString( 'calc((var(--nv-viewport, 100vw) + 30px) * 60 / 100 - 30px)', $styles );
 	}
 }
