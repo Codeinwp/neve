@@ -52,6 +52,13 @@ class Site_Set_Theme_Mod extends Abstract_Ability {
 	);
 
 	/**
+	 * How the keys of Neve's map settings end. Its list settings (element orders, meta fields, icons, font variants) end otherwise.
+	 *
+	 * @var string
+	 */
+	const MAP_KEY_PATTERN = '/_(align|alignment|appearance|background|colors|height|layout|logo|margin|padding|position|radius|size|spacing|style|style_setting|typeface|typeface_general|vspacing|width)$/';
+
+	/**
 	 * Allowlisted keys that hold text or markup rather than CSS values.
 	 */
 	const TEXT_KEYS = array( 'nav-icon_svg_menu_icon', 'nav-icon_menu_label' );
@@ -195,8 +202,7 @@ class Site_Set_Theme_Mod extends Abstract_Ability {
 		return array(
 			'success' => true,
 			'key'     => $key,
-			// Neve's own keys hold no lists; a key added by a filter may.
-			'value'   => in_array( $key, self::ALLOWLIST, true ) ? self::empty_maps_to_objects( $saved ) : $saved,
+			'value'   => preg_match( self::MAP_KEY_PATTERN, $key ) ? self::empty_maps_to_objects( $saved ) : $saved,
 		);
 	}
 

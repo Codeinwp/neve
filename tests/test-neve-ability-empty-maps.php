@@ -317,17 +317,22 @@ class TestNeveAbilityEmptyMaps extends WP_UnitTestCase {
 	}
 
 	/**
-	 * site-set-theme-mod gives an empty map as an object, and leaves a key a filter added as it is.
+	 * site-set-theme-mod gives an empty map as an object, whether or not a filter added the key, and an empty list as a list.
 	 */
 	public function test_an_empty_theme_mod_map_is_an_object(): void {
 		add_filter(
 			'neve_abilities_theme_mod_allowlist',
 			function ( array $keys ): array {
-				return array_merge( $keys, array( 'custom_list' ) );
+				return array_merge( $keys, array( 'neve_typeface_general', 'neve_body_font_family_variants' ) );
 			}
 		);
 
-		foreach ( array( 'neve_form_fields_padding' => '{}', 'custom_list' => '[]' ) as $key => $expected ) {
+		$expected_values = array(
+			'neve_form_fields_padding'       => '{}',
+			'neve_typeface_general'          => '{}',
+			'neve_body_font_family_variants' => '[]',
+		);
+		foreach ( $expected_values as $key => $expected ) {
 			$reply = ( new Site_Set_Theme_Mod() )->execute(
 				array(
 					'action' => 'set',
