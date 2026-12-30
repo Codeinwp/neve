@@ -49,6 +49,15 @@
 	margin-right: calc(50% - 49vw);
 }
 
+.alignfull,
+.alignwide {
+
+	> .wp-block-group__inner-container {
+		margin-left: auto;
+		margin-right: auto;
+	}
+}
+
 .nv-sidebar-left,
 .nv-sidebar-right,
 .wp-block-themeisle-blocks-advanced-columns:not(.has-1-columns),
