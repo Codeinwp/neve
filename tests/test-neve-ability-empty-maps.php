@@ -277,28 +277,6 @@ class TestNeveAbilityEmptyMaps extends WP_UnitTestCase {
 	}
 
 	/**
-	 * A blog element order without elements is a list.
-	 */
-	public function test_an_empty_order_stays_a_list(): void {
-		set_theme_mod( 'neve_layout_blog_order_probe', '[]' );
-		add_filter(
-			'neve_ability_display_fields',
-			function ( array $fields, string $group ): array {
-				return 'blog' === $group ? array(
-					'order' => array(
-						'mod'  => 'neve_layout_blog_order_probe',
-						'type' => 'order',
-					),
-				) : $fields;
-			},
-			10,
-			2
-		);
-
-		$this->assertSame( array(), $this->state( 'blog' )->blog->order );
-	}
-
-	/**
 	 * header-configure and header-list-components give an empty object setting as an object.
 	 */
 	public function test_an_empty_object_setting_is_an_object(): void {

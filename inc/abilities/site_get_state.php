@@ -32,6 +32,8 @@ class Site_Get_State extends Abstract_Ability {
 
 	/**
 	 * Fields that hold only maps, by section, with the levels of maps they have. Builder rows end in lists of component ids.
+	 *
+	 * @var array<string, array<string, int>>
 	 */
 	const MAP_FIELDS = array(
 		'colors'     => array( 'colors' => PHP_INT_MAX ),

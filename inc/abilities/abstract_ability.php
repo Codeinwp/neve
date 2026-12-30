@@ -162,10 +162,10 @@ abstract class Abstract_Ability {
 	}
 
 	/**
-	 * Turn the empty arrays in a value into objects. Only for values whose arrays are all maps down to the given depth.
+	 * Turn every empty array within the given depth into an object, so an empty array there must stand for a map. Filled arrays, lists included, stay arrays.
 	 *
 	 * @param mixed $value The value.
-	 * @param int   $depth Levels of maps, the value itself included.
+	 * @param int   $depth Levels to convert, the value itself included.
 	 * @return mixed
 	 */
 	public static function empty_maps_to_objects( $value, int $depth = PHP_INT_MAX ) {
