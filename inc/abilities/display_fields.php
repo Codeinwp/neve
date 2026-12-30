@@ -219,6 +219,27 @@ class Display_Fields {
 	}
 
 	/**
+	 * Names of the fields of a group that hold a map.
+	 *
+	 * @param string $group Group name; one without display fields has none.
+	 * @return list<string>
+	 */
+	public static function get_map_fields( string $group ): array {
+		if ( ! in_array( $group, self::GROUPS, true ) ) {
+			return array();
+		}
+
+		$maps = array();
+		foreach ( self::get_fields( $group ) as $name => $field ) {
+			if ( isset( $field['type'] ) && 'responsive_int' === $field['type'] ) {
+				$maps[] = (string) $name;
+			}
+		}
+
+		return $maps;
+	}
+
+	/**
 	 * JSON schema for a group.
 	 *
 	 * @param string $group       Group name.

@@ -149,6 +149,9 @@ class Site_Get_State extends Abstract_Ability {
 			 * Neve Pro uses this to fill the modules / license sections and to
 			 * add its own settings to the shared sections.
 			 *
+			 * Declare an added field that holds a map with the
+			 * `neve_ability_output_schema` filter, so it is an object when empty.
+			 *
 			 * @param array<mixed>  $data    The section data.
 			 * @param string $section The section name.
 			 */
@@ -168,7 +171,7 @@ class Site_Get_State extends Abstract_Ability {
 	 * @return array<mixed>
 	 */
 	private function prepare_section( string $section, array $data ): array {
-		$fields = isset( self::MAP_FIELDS[ $section ] ) ? self::MAP_FIELDS[ $section ] : array();
+		$fields = isset( self::MAP_FIELDS[ $section ] ) ? self::MAP_FIELDS[ $section ] : array_fill_keys( Display_Fields::get_map_fields( $section ), PHP_INT_MAX );
 
 		foreach ( $fields as $field => $depth ) {
 			if ( isset( $data[ $field ] ) ) {

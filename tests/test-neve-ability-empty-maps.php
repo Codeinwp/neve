@@ -305,37 +305,72 @@ class TestNeveAbilityEmptyMaps extends WP_UnitTestCase {
 	}
 
 	/**
-	 * A setting whose default is a list keeps an empty list.
+	 * A component setting whose default is a list keeps an empty list, unless it is declared as a map.
 	 */
-	public function test_an_empty_list_setting_stays_a_list(): void {
+	public function test_a_list_setting_stays_a_list_unless_declared_a_map(): void {
 		$setting = array_merge(
 			Component_Settings::catalogue( 'button_base' )['style_setting'],
 			array( 'default' => '[{"title":"One"}]' )
 		);
 
 		$this->assertSame( array(), Component_Settings::to_json_value( $setting, '[]' ) );
+
+		add_filter( 'neve_ability_theme_mod_is_map', '__return_true' );
+
+		$this->assertEquals( new stdClass(), Component_Settings::to_json_value( $setting, '[]' ) );
 	}
 
 	/**
-	 * site-set-theme-mod gives an empty map as an object, whether or not a filter added the key, and an empty list as a list.
+	 * Keys a filter adds to site-set-theme-mod, and the JSON of their empty value.
+	 *
+	 * @return array<string, array{string, '{}'|'[]'}>
 	 */
-	public function test_an_empty_theme_mod_map_is_an_object(): void {
+	public function theme_mods(): array {
+		return array(
+			'built in'                      => array( 'neve_form_fields_padding', '{}' ),
+			'built in component setting'    => array( 'nav-icon_button_appearance', '{}' ),
+			'Neve map'                      => array( 'neve_typeface_general', '{}' ),
+			'Neve list'                     => array( 'neve_body_font_family_variants', '[]' ),
+			'component map'                 => array( 'button_base_style_setting', '{}' ),
+			'foreign key'                   => array( 'my_plugin_layout', '[]' ),
+			'foreign key declared as a map' => array( 'my_plugin_options', '{}' ),
+			'Neve key declared as a list'   => array( 'neve_child_theme_layout', '[]' ),
+		);
+	}
+
+	/**
+	 * site-set-theme-mod gives an empty map as an object and an empty list as a list, on "set" and on "get".
+	 *
+	 * @dataProvider theme_mods
+	 *
+	 * @param string    $key      Theme mod key.
+	 * @param '{}'|'[]' $expected JSON of its empty value.
+	 */
+	public function test_an_empty_theme_mod_keeps_its_json_type( string $key, string $expected ): void {
 		add_filter(
 			'neve_abilities_theme_mod_allowlist',
-			function ( array $keys ): array {
-				return array_merge( $keys, array( 'neve_typeface_general', 'neve_body_font_family_variants' ) );
+			function ( array $keys ) use ( $key ): array {
+				return array_merge( $keys, array( $key ) );
 			}
 		);
+		add_filter(
+			'neve_ability_theme_mod_is_map',
+			function ( bool $is_map, string $key ): bool {
+				$declared = array(
+					'my_plugin_options'       => true,
+					'neve_child_theme_layout' => false,
+				);
 
-		$expected_values = array(
-			'neve_form_fields_padding'       => '{}',
-			'neve_typeface_general'          => '{}',
-			'neve_body_font_family_variants' => '[]',
+				return isset( $declared[ $key ] ) ? $declared[ $key ] : $is_map;
+			},
+			10,
+			2
 		);
-		foreach ( $expected_values as $key => $expected ) {
+
+		foreach ( array( 'set', 'get' ) as $action ) {
 			$reply = ( new Site_Set_Theme_Mod() )->execute(
 				array(
-					'action' => 'set',
+					'action' => $action,
 					'key'    => $key,
 					'value'  => array(),
 				)
@@ -344,6 +379,92 @@ class TestNeveAbilityEmptyMaps extends WP_UnitTestCase {
 			$this->assertTrue( $reply['success'] );
 			$this->assertSame( $expected, wp_json_encode( $reply['value'] ) );
 		}
+	}
+
+	/**
+	 * Fields a filter adds to a section are objects when the output schema declares them as maps, and lists otherwise.
+	 */
+	public function test_a_field_added_to_a_section_follows_its_declared_type(): void {
+		add_filter(
+			'neve_ability_site_state_section',
+			function ( array $data, string $section ): array {
+				return 'license' === $section ? array_merge( $data, array_fill_keys( array( 'map', 'nullable_map', 'list', 'undeclared' ), array() ) ) : $data;
+			},
+			10,
+			2
+		);
+		add_filter(
+			'neve_ability_output_schema',
+			function ( array $schema, string $id ): array {
+				if ( 'site-get-state' === $id ) {
+					$schema['properties']['license']['properties'] = array(
+						'map'          => array( 'type' => 'object' ),
+						'nullable_map' => array( 'type' => array( 'object', 'null' ) ),
+						'list'         => array( 'type' => 'array' ),
+					);
+				}
+
+				return $schema;
+			},
+			10,
+			2
+		);
+
+		$license = $this->state( 'license' )->license;
+
+		$this->assertEquals( new stdClass(), $license->map );
+		$this->assertEquals( new stdClass(), $license->nullable_map );
+		$this->assertSame( array(), $license->list );
+		$this->assertSame( array(), $license->undeclared );
+	}
+
+	/**
+	 * Display fields a filter adds are objects or lists by their type.
+	 *
+	 * @dataProvider display_groups
+	 *
+	 * @param 'blog'|'single' $group The group.
+	 */
+	public function test_an_added_display_field_follows_its_type( string $group ): void {
+		add_filter(
+			'neve_ability_display_fields',
+			function ( array $fields, string $filtered ) use ( $group ): array {
+				return $group === $filtered ? array_merge(
+					$fields,
+					array(
+						'devices' => array(
+							'mod'  => 'my_plugin_devices',
+							'type' => 'responsive_int',
+						),
+						'order'   => array(
+							'mod'  => 'my_plugin_order',
+							'type' => 'order',
+						),
+					)
+				) : $fields;
+			},
+			10,
+			2
+		);
+		set_theme_mod( 'my_plugin_devices', '{}' );
+		set_theme_mod( 'my_plugin_order', '[]' );
+
+		$state = $this->state( $group )->$group;
+
+		$this->assertEquals( new stdClass(), $state->devices );
+		$this->assertSame( array(), $state->order );
+	}
+
+	/**
+	 * Display groups available without WooCommerce.
+	 *
+	 * @return array<string, array{'blog'|'single'}>
+	 */
+	public function display_groups(): array {
+		return array(
+			'blog'   => array( 'blog' ),
+			'single' => array( 'single' ),
+		);
 	}
 
 	/**

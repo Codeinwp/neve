@@ -116,7 +116,7 @@ abstract class Abstract_Ability {
 				'description'         => $this->get_description(),
 				'category'            => self::PREFIX,
 				'input_schema'        => $this->get_filtered_input_schema(),
-				'output_schema'       => $this->get_output_schema(),
+				'output_schema'       => $this->get_filtered_output_schema(),
 				'execute_callback'    => array( $this, 'execute' ),
 				'permission_callback' => array( $this, 'check_permission' ),
 				'meta'                => array(
@@ -158,7 +158,7 @@ abstract class Abstract_Ability {
 
 		$result = $this->run( $input );
 
-		return is_array( $result ) ? $this->prepare_properties( $result, $this->get_output_schema() ) : $result;
+		return is_array( $result ) ? $this->prepare_properties( $result, $this->get_filtered_output_schema() ) : $result;
 	}
 
 	/**
@@ -191,7 +191,8 @@ abstract class Abstract_Ability {
 		$properties = isset( $schema['properties'] ) ? $schema['properties'] : array();
 
 		foreach ( $properties as $name => $property ) {
-			if ( ! isset( $values[ $name ], $property['type'] ) || 'object' !== $property['type'] || ! is_array( $values[ $name ] ) ) {
+			$types = isset( $property['type'] ) ? (array) $property['type'] : array();
+			if ( ! isset( $values[ $name ] ) || ! is_array( $values[ $name ] ) || ! in_array( 'object', $types, true ) || in_array( 'array', $types, true ) ) {
 				continue;
 			}
 
@@ -469,6 +470,23 @@ abstract class Abstract_Ability {
 		 * @param string $id     The ability slug, without the "neve/" prefix.
 		 */
 		return (array) apply_filters( 'neve_ability_input_schema', $this->get_input_schema(), $this->get_id() );
+	}
+
+	/**
+	 * Output schema, after extensions had a chance to declare the fields they add to the reply.
+	 *
+	 * @return array<mixed>
+	 */
+	private function get_filtered_output_schema(): array {
+		/**
+		 * Filters the output schema of a Neve ability.
+		 *
+		 * An empty PHP array is sent as a JSON array unless its field is declared here with the type "object".
+		 *
+		 * @param array<mixed> $schema The JSON schema.
+		 * @param string       $id     The ability slug, without the "neve/" prefix.
+		 */
+		return (array) apply_filters( 'neve_ability_output_schema', $this->get_output_schema(), $this->get_id() );
 	}
 
 	/**

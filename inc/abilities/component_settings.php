@@ -264,7 +264,7 @@ class Component_Settings {
 	}
 
 	/**
-	 * A value as it goes into a reply: as for_reply() gives it, with empty maps as objects. A setting whose default is a list, such as a repeater, is left as it is.
+	 * A value as it goes into a reply: as for_reply() gives it, with empty maps as objects. A setting whose default is a list, such as a repeater, holds no map unless the filter says so.
 	 *
 	 * @param array<string, mixed> $setting A catalogue entry.
 	 * @param mixed                $value   Stored value.
@@ -272,11 +272,54 @@ class Component_Settings {
 	 * @return mixed
 	 */
 	public static function to_json_value( array $setting, $value ) {
-		$value   = self::for_reply( $setting, $value );
-		$default = is_string( $setting['default'] ) ? json_decode( $setting['default'], true ) : $setting['default'];
-		$is_list = is_array( $default ) && array_values( $default ) === $default;
+		$value = self::for_reply( $setting, $value );
 
-		return 'object' === $setting['kind'] && ! $is_list ? Abstract_Ability::empty_maps_to_objects( $value ) : $value;
+		return self::filter_is_map( $setting['id'], 'object' === $setting['kind'] && ! self::is_list( $setting['default'] ) ) ? Abstract_Ability::empty_maps_to_objects( $value ) : $value;
+	}
+
+	/**
+	 * Whether a theme mod holds a map, so its empty value is a JSON object.
+	 *
+	 * @param string $id       Theme mod key.
+	 * @param bool   $fallback The answer for a key that is not a registered component setting.
+	 * @return bool
+	 */
+	public static function holds_map( string $id, bool $fallback ): bool {
+		$args   = SettingsManager::get_instance()->get_setting( $id );
+		$is_map = is_array( $args ) && self::holds_a_value( $args )
+			? 'object' === self::kind( $args ) && ! self::is_list( isset( $args['default'] ) ? $args['default'] : null )
+			: $fallback;
+
+		return self::filter_is_map( $id, $is_map );
+	}
+
+	/**
+	 * Let extensions declare what a theme mod holds.
+	 *
+	 * @param string $id     Theme mod key.
+	 * @param bool   $is_map Whether it holds a map, as far as Neve knows.
+	 * @return bool
+	 */
+	private static function filter_is_map( string $id, bool $is_map ): bool {
+		/**
+		 * Filters whether a theme_mod holds a map. An empty map is sent as a JSON object, an empty list as an array.
+		 *
+		 * @param bool   $is_map Whether it holds a map. False for a key Neve does not know.
+		 * @param string $id     Theme mod key.
+		 */
+		return (bool) apply_filters( 'neve_ability_theme_mod_is_map', $is_map, $id );
+	}
+
+	/**
+	 * Whether a default is a list, as an array or in JSON.
+	 *
+	 * @param mixed $value The default.
+	 * @return bool
+	 */
+	private static function is_list( $value ): bool {
+		$value = is_string( $value ) ? json_decode( $value, true ) : $value;
+
+		return is_array( $value ) && array_values( $value ) === $value;
 	}
 
 	/**
