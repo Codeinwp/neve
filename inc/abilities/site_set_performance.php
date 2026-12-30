@@ -75,6 +75,7 @@ class Site_Set_Performance extends Abstract_Ability {
 	protected function get_input_schema() {
 		return array(
 			'type'       => 'object',
+			'default'    => array(),
 			'properties' => array(
 				'remove_emoji'       => array(
 					'type'        => 'boolean',

@@ -60,6 +60,7 @@ class Footer_Configure extends Abstract_Ability {
 	protected function get_input_schema() {
 		return array(
 			'type'       => 'object',
+			'default'    => array(),
 			'properties' => array(
 				'place'      => array(
 					'type'        => 'array',
@@ -210,7 +211,8 @@ class Footer_Configure extends Abstract_Ability {
 
 		$components = $this->apply_components( $builder, $input, $layout, $dry_run, $warnings );
 
-		if ( ! $dry_run ) {
+		// Without input there is nothing to save, and saving would pin the default layout.
+		if ( ! $dry_run && ! empty( $input ) ) {
 			set_theme_mod( $this->layout_mod( 'footer' ), wp_json_encode( $layout ) );
 		}
 

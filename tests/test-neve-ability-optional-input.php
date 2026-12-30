@@ -1,6 +1,6 @@
 <?php
 /**
- * Tests that read abilities whose input is entirely optional run when a client sends no input.
+ * Tests that abilities whose input is entirely optional run when a client sends no input.
  *
  * @package neve
  */
@@ -23,25 +23,71 @@ class TestNeveAbilityOptionalInput extends WP_UnitTestCase {
 	}
 
 	/**
-	 * Every read ability without required input gives the same reply for omitted input as for an empty object.
+	 * Every ability without required input gives the same reply for omitted input as for an empty object.
 	 */
-	public function test_read_abilities_accept_omitted_input(): void {
+	public function test_abilities_accept_omitted_input(): void {
 		$checked = array();
 
 		foreach ( wp_get_abilities() as $ability ) {
 			$name = $ability->get_name();
-			if ( 0 !== strpos( $name, 'neve/' ) || empty( $ability->get_meta()['annotations']['readonly'] ) || ! empty( $ability->get_input_schema()['required'] ) ) {
+			if ( 0 !== strpos( $name, 'neve/' ) || ! empty( $ability->get_input_schema()['required'] ) ) {
 				continue;
 			}
 
-			$reply = $ability->execute();
-			$this->assertIsArray( $reply, $name );
-			$this->assertSame( $ability->execute( array() ), $reply, $name );
+			$expected  = $ability->execute( array() );
+			$reply     = $ability->execute();
 			$checked[] = $name;
+
+			if ( ! is_wp_error( $expected ) ) {
+				$this->assertSame( $expected, $reply, $name );
+				continue;
+			}
+
+			// The ability's own error, such as "no_changes", still proves the input was accepted.
+			$this->assertStringStartsWith( 'neve_ability_', $expected->get_error_code(), $name );
+			$this->assertWPError( $reply, $name );
+			$this->assertSame( $expected->get_error_code(), $reply->get_error_code(), $name );
 		}
 
-		$this->assertContains( 'neve/site-get-state', $checked );
-		$this->assertContains( 'neve/header-list-components', $checked );
+		$this->assertEqualsCanonicalizing(
+			array(
+				'neve/site-get-state',
+				'neve/header-list-components',
+				'neve/appearance-update',
+				'neve/appearance-apply-preset',
+				'neve/header-configure',
+				'neve/footer-configure',
+				'neve/site-set-performance',
+			),
+			$checked
+		);
+	}
+
+	/**
+	 * Configuring a builder without input does not save its default layout.
+	 *
+	 * @dataProvider configure_abilities
+	 *
+	 * @param string $name Ability name.
+	 * @param string $mod  Theme mod of the builder's layout.
+	 */
+	public function test_configure_without_input_saves_no_layout( string $name, string $mod ): void {
+		remove_theme_mod( $mod );
+
+		$this->assertIsArray( wp_get_ability( $name )->execute() );
+		$this->assertFalse( get_theme_mod( $mod ) );
+	}
+
+	/**
+	 * Both configure abilities, with their builder's layout theme mod.
+	 *
+	 * @return array<string, array{string, string}>
+	 */
+	public function configure_abilities(): array {
+		return array(
+			'header' => array( 'neve/header-configure', 'hfg_header_layout_v2' ),
+			'footer' => array( 'neve/footer-configure', 'hfg_footer_layout_v2' ),
+		);
 	}
 
 	/**
