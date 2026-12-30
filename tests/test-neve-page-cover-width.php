@@ -132,6 +132,8 @@ class TestNevePageCoverWidth extends WP_UnitTestCase {
 			'single download'    => [ '.neve-main > #nv-single-download-container.container', [ 100, 70 ] ],
 			'download archive'   => [ '#nv-edd-download-archive-container.container', [ 100 ] ],
 			'featured post'      => [ '.container.archive-container .nv-ft-post', [ 100 ] ],
+			'header row'         => [ '.header--row:not(.layout-fullwidth)', [ 100 ] ],
+			'page header row'    => [ '.page_header--row:not(.layout-fullwidth)', [ 100 ] ],
 			'footer row'         => [ '.footer--row:not(.layout-fullwidth)', [ 100 ] ],
 		];
 	}

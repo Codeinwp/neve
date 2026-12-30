@@ -426,7 +426,7 @@ class Frontend extends Generator {
 			Config::CSS_PROP_MAX_WIDTH => $this->get_inner_container_width_rule( Config::MODS_OTHERS_CONTENT_WIDTH, $this->sidebar_layout_width_default( Config::MODS_OTHERS_CONTENT_WIDTH ) ),
 		];
 		// No content width setting applies to these containers.
-		$this->_subscribers[ $this->get_aligned_inner_selector( [ '.neve-main > .container.lms-container', '.neve-main > #nv-single-download-container.container', '#nv-edd-download-archive-container.container', '.container.archive-container .nv-ft-post', '.footer--row:not(.layout-fullwidth)' ] ) ] = [
+		$this->_subscribers[ $this->get_aligned_inner_selector( [ '.neve-main > .container.lms-container', '.neve-main > #nv-single-download-container.container', '#nv-edd-download-archive-container.container', '.container.archive-container .nv-ft-post', '.header--row:not(.layout-fullwidth)', '.page_header--row:not(.layout-fullwidth)', '.footer--row:not(.layout-fullwidth)' ] ) ] = [
 			Config::CSS_PROP_MAX_WIDTH => [
 				Dynamic_Selector::META_KEY    => Config::MODS_CONTAINER_WIDTH,
 				Dynamic_Selector::META_FILTER => function ( $css_prop, $value, $meta, $device ) {
