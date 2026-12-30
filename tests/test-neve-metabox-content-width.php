@@ -54,6 +54,7 @@ class TestNeveMetaboxContentWidth extends WP_UnitTestCase {
 		$post_type = 'page';
 
 		wp_register_style( 'neve-gutenberg-style', false, array(), '1' );
+		wp_register_style( 'neve-style', false, array(), '1' );
 	}
 
 	/**
@@ -66,6 +67,7 @@ class TestNeveMetaboxContentWidth extends WP_UnitTestCase {
 		$post_type = $this->previous_post_type;
 
 		wp_deregister_style( 'neve-gutenberg-style' );
+		wp_deregister_style( 'neve-style' );
 
 		parent::tearDown();
 	}
@@ -136,5 +138,20 @@ class TestNeveMetaboxContentWidth extends WP_UnitTestCase {
 
 		$this->assertStringContainsString( 'max-width: 60%;', $styles );
 		$this->assertStringNotContainsString( 'display: none', $styles );
+	}
+
+	/**
+	 * Full-width and wide blocks follow the container width in a contained layout.
+	 */
+	public function test_contained_blocks_use_the_container_variable(): void {
+		update_post_meta( $this->page_id, Metabox_Settings::CONTAINER, 'contained' );
+		update_post_meta( $this->page_id, Metabox_Settings::ENABLE_CONTENT_WIDTH, 'on' );
+		update_post_meta( $this->page_id, Metabox_Settings::CONTENT_WIDTH, 60 );
+
+		( new Metabox_Settings() )->content_width();
+		$styles = implode( '', (array) wp_styles()->get_data( 'neve-style', 'after' ) );
+
+		$this->assertStringContainsString( 'calc(var(--container) * 100 / 100 - 30px)', $styles );
+		$this->assertStringContainsString( 'calc(var(--container) * 60 / 100 - 30px)', $styles );
 	}
 }

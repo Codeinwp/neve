@@ -382,18 +382,11 @@ class Frontend extends Generator {
 					Dynamic_Selector::META_DEFAULT       => 70,
 					Dynamic_Selector::META_IS_RESPONSIVE => true,
 					Dynamic_Selector::META_FILTER        => function ( $css_prop, $value, $meta, $device ) {
-						$width = Mods::to_json( Config::MODS_CONTAINER_WIDTH );
-						if ( ! isset( $width[ $device ] ) || ! is_numeric( $width[ $device ] ) || ( $device === Dynamic_Selector::DESKTOP && ! is_numeric( $value ) ) ) {
-							return '';
-						}
 						if ( $device === Dynamic_Selector::DESKTOP ) {
-							return sprintf( 'max-width:%spx', round( ( $value / 100 ) * $width[ $device ] - Config::CONTENT_DEFAULT_PADDING ) );
-						}
-						if ( $device === Dynamic_Selector::MOBILE ) {
-							return sprintf( 'max-width:%spx;margin:auto', ( $width[ $device ] - Config::CONTENT_DEFAULT_PADDING ) );
+							return is_numeric( $value ) ? $this->get_contained_max_width( $value ) : '';
 						}
 
-						return '';
+						return $device === Dynamic_Selector::MOBILE ? $this->get_contained_max_width( 100 ) . ';margin:auto' : '';
 					},
 				],
 			];
@@ -443,7 +436,7 @@ class Frontend extends Generator {
 			Config::CSS_PROP_MAX_WIDTH => [
 				Dynamic_Selector::META_KEY    => Config::MODS_CONTAINER_WIDTH,
 				Dynamic_Selector::META_FILTER => function ( $css_prop, $value, $meta, $device ) {
-					return sprintf( 'max-width:calc(var(--container) - %spx)', Config::CONTENT_DEFAULT_PADDING );
+					return $this->get_contained_max_width( 100 );
 				},
 			],
 		];
@@ -453,7 +446,7 @@ class Frontend extends Generator {
 				Dynamic_Selector::META_KEY         => Config::MODS_CONTAINER_WIDTH,
 				Dynamic_Selector::META_DEVICE_ONLY => Dynamic_Selector::DESKTOP,
 				Dynamic_Selector::META_FILTER      => function ( $css_prop, $value, $meta, $device ) {
-					return sprintf( 'max-width:calc(var(--container) * 0.7 - %spx)', Config::CONTENT_DEFAULT_PADDING );
+					return $this->get_contained_max_width( 70 );
 				},
 			],
 		];
@@ -595,6 +588,19 @@ class Frontend extends Generator {
 	}
 
 	/**
+	 * Get the max-width declaration for content in a contained layout.
+	 *
+	 * The variable already holds the container width of the current device.
+	 *
+	 * @param int|float|numeric-string $percent Content width, in percent of the container.
+	 *
+	 * @return string
+	 */
+	private function get_contained_max_width( $percent ): string {
+		return sprintf( 'max-width:calc(var(--container) * %s / 100 - %spx)', $percent, Config::CONTENT_DEFAULT_PADDING );
+	}
+
+	/**
 	 * Get the max-width rule for the inner container of aligned blocks in a contained layout.
 	 *
 	 * @param string $mod_key Content width theme mod key.
@@ -608,13 +614,11 @@ class Frontend extends Generator {
 			Dynamic_Selector::META_DEFAULT       => $default,
 			Dynamic_Selector::META_IS_RESPONSIVE => true,
 			Dynamic_Selector::META_FILTER        => function ( $css_prop, $value, $meta, $device ) {
-				$width = Mods::to_json( Config::MODS_CONTAINER_WIDTH );
-				if ( ! isset( $width[ $device ] ) || ! is_numeric( $width[ $device ] ) || ( $device === Dynamic_Selector::DESKTOP && ! is_numeric( $value ) ) ) {
-					return '';
+				if ( $device === Dynamic_Selector::DESKTOP ) {
+					return is_numeric( $value ) ? $this->get_contained_max_width( $value ) : '';
 				}
-				$value = $device !== Dynamic_Selector::DESKTOP ? ( $width[ $device ] - Config::CONTENT_DEFAULT_PADDING ) : round( ( $value / 100 ) * $width[ $device ] - Config::CONTENT_DEFAULT_PADDING );
 
-				return sprintf( 'max-width:%spx', $value );
+				return $device === Dynamic_Selector::MOBILE ? $this->get_contained_max_width( 100 ) : '';
 			},
 		];
 	}

@@ -10,7 +10,6 @@ namespace Neve\Views\Pluggable;
 use Neve\Core\Dynamic_Css;
 use Neve\Core\Settings\Config;
 use Neve\Core\Settings\Mods;
-use Neve\Core\Styles\Dynamic_Selector;
 
 /**
  * Class Metabox_Settings
@@ -364,29 +363,19 @@ class Metabox_Settings {
 				$hide_sidebar = 'display: none;';
 			}
 		}
-		$max_width = Mods::to_json( Config::MODS_CONTAINER_WIDTH );
-		$extra_css = '';
+		$contained_width = 'calc(var(--container) * %s / 100 - ' . Config::CONTENT_DEFAULT_PADDING . 'px)';
+		$extra_css       = '';
 		if ( $container === 'contained' ) {
-			$extra_css = sprintf(
-				'
+			$extra_css = '
 			#content.neve-main .container .alignfull > [class*="__inner-container"],#content.neve-main .alignwide > [class*="__inner-container"]{
-				max-width: %s;
+				max-width: ' . sprintf( $contained_width, 100 ) . ';
 			}
-			@media(min-width: 576px){
-				#content.neve-main .container .alignfull > [class*="__inner-container"],#content.neve-main .alignwide > [class*="__inner-container"]{
-					max-width: %s;
-				}
-			}
-			',
-				( $max_width[ Dynamic_Selector::MOBILE ] - Config::CONTENT_DEFAULT_PADDING ) . 'px',
-				( $max_width[ Dynamic_Selector::TABLET ] - Config::CONTENT_DEFAULT_PADDING ) . 'px'
-			);
+			';
 		}
 
 		$desktop_value = $container === 'contained'
-			? round( ( $meta_value / 100 ) * $max_width[ Dynamic_Selector::DESKTOP ] - Config::CONTENT_DEFAULT_PADDING ) . 'px'
+			? sprintf( $contained_width, $meta_value )
 			: 'calc(' . $meta_value . '% + ' . ( Config::CONTENT_DEFAULT_PADDING / 2 ) . 'px)';
-
 
 		$style = $extra_css . '
 		@media(min-width: 960px) {

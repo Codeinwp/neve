@@ -37,6 +37,7 @@ class TestNevePageCoverWidth extends WP_UnitTestCase {
 		remove_theme_mod( Config::MODS_OTHERS_CONTENT_WIDTH );
 		remove_theme_mod( Config::MODS_ARCHIVE_CONTENT_WIDTH );
 		remove_theme_mod( Config::MODS_SHOP_ARCHIVE_CONTENT_WIDTH );
+		remove_theme_mod( Config::MODS_SITEWIDE_CONTENT_WIDTH );
 		remove_theme_mod( Config::MODS_CONTAINER_WIDTH );
 		remove_theme_mod( Config::MODS_ADVANCED_LAYOUT_OPTIONS );
 		Mods::$no_cache = $this->previous_no_cache;
@@ -44,7 +45,18 @@ class TestNevePageCoverWidth extends WP_UnitTestCase {
 	}
 
 	/**
-	 * Get the widths printed for a block in a container, in mobile, tablet, desktop order.
+	 * Get the expected width of content in a contained layout.
+	 *
+	 * @param int $percent Content width, in percent.
+	 *
+	 * @return string
+	 */
+	private static function contained( int $percent ): string {
+		return 'calc(var(--container) * ' . $percent . ' / 100 - 30px)';
+	}
+
+	/**
+	 * Get the widths printed for a block in a container, base rule first, then desktop.
 	 *
 	 * @param string $container Selector of the container.
 	 * @param string $align     Alignment class.
@@ -53,9 +65,9 @@ class TestNevePageCoverWidth extends WP_UnitTestCase {
 	 */
 	private function get_widths( string $container, string $align = 'alignfull' ): array {
 		$css      = (string) ( new Frontend() )->generate();
-		$selector = $container . ' .' . $align . ' > [class*="__inner-container"]';
+		$selector = ltrim( $container . ' .' . $align ) . ' > [class*="__inner-container"]';
 		$widths   = [];
-		preg_match_all( '/^([^{}\n]+)\{\s*max-width:([^;}]+?)[;\s]*\}/m', $css, $matches, PREG_SET_ORDER );
+		preg_match_all( '/^([^{}\n]+)\{\s*max-width:([^;}]+?)[;\s]*(?:margin:auto;?\s*)?\}/m', $css, $matches, PREG_SET_ORDER );
 		foreach ( $matches as $match ) {
 			if ( in_array( $selector, array_map( 'trim', explode( ', ', $match[1] ) ), true ) ) {
 				$widths[] = $match[2];
@@ -89,10 +101,10 @@ class TestNevePageCoverWidth extends WP_UnitTestCase {
 	public function test_contained_content_follows_its_width_setting( string $container, string $mod_key ): void {
 		foreach ( [ 'alignfull', 'alignwide' ] as $align ) {
 			remove_theme_mod( $mod_key );
-			$this->assertSame( [ '718px', '962px', '1140px' ], $this->get_widths( $container, $align ) );
+			$this->assertSame( [ self::contained( 100 ), self::contained( 100 ) ], $this->get_widths( $container, $align ) );
 
 			set_theme_mod( $mod_key, 60 );
-			$this->assertSame( [ '718px', '962px', '672px' ], $this->get_widths( $container, $align ) );
+			$this->assertSame( [ self::contained( 100 ), self::contained( 60 ) ], $this->get_widths( $container, $align ) );
 		}
 	}
 
@@ -117,14 +129,14 @@ class TestNevePageCoverWidth extends WP_UnitTestCase {
 	 * @param string $container Selector of the container.
 	 */
 	public function test_content_without_width_setting_uses_the_container( string $container ): void {
-		$this->assertSame( [ 'calc(var(--container) - 30px)' ], $this->get_widths( $container ) );
+		$this->assertSame( [ self::contained( 100 ) ], $this->get_widths( $container ) );
 	}
 
 	/**
 	 * Single downloads follow their narrower desktop column.
 	 */
 	public function test_single_download_follows_its_desktop_column(): void {
-		$this->assertSame( [ 'calc(var(--container) * 0.7 - 30px)' ], $this->get_widths( '.neve-main > #nv-single-download-container.container' ) );
+		$this->assertSame( [ self::contained( 70 ) ], $this->get_widths( '.neve-main > #nv-single-download-container.container' ) );
 	}
 
 	/**
@@ -145,17 +157,27 @@ class TestNevePageCoverWidth extends WP_UnitTestCase {
 		}
 		set_theme_mod( Config::MODS_SHOP_ARCHIVE_CONTENT_WIDTH, 60 );
 
-		$this->assertSame( [ '718px', '962px', '672px' ], $this->get_widths( '.archive.woocommerce .container.shop-container' ) );
+		$this->assertSame( [ self::contained( 100 ), self::contained( 60 ) ], $this->get_widths( '.archive.woocommerce .container.shop-container' ) );
 		$this->assertSame( [ 'calc(60% + 15px)' ], $this->get_widths( '.archive.woocommerce:not(.nv-sidebar-left):not(.nv-sidebar-right) .container-fluid.shop-container' ) );
 	}
 
 	/**
-	 * A non-numeric container width prints no limit for that device.
+	 * A non-numeric container width does not break the limit.
 	 */
-	public function test_non_numeric_container_width_prints_no_limit(): void {
+	public function test_non_numeric_container_width_does_not_break_the_limit(): void {
 		set_theme_mod( Config::MODS_CONTAINER_WIDTH, '{"mobile":748,"tablet":992,"desktop":"wide"}' );
 
-		$this->assertSame( [ '718px', '962px' ], $this->get_widths( '.container.single-page-container' ) );
+		$this->assertSame( [ self::contained( 100 ), self::contained( 100 ) ], $this->get_widths( '.container.single-page-container' ) );
+	}
+
+	/**
+	 * The sitewide limit follows the container width.
+	 */
+	public function test_sitewide_limit_uses_the_container_variable(): void {
+		set_theme_mod( Config::MODS_ADVANCED_LAYOUT_OPTIONS, false );
+		set_theme_mod( Config::MODS_SITEWIDE_CONTENT_WIDTH, 60 );
+
+		$this->assertSame( [ self::contained( 100 ), self::contained( 60 ) ], $this->get_widths( '' ) );
 	}
 
 	/**
