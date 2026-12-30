@@ -1030,8 +1030,8 @@ if (
 			neve_single_product_content_width: {
 				content: '.single-product .shop-container .nv-shop.col',
 				sidebar: '.single-product .shop-container .nv-sidebar-wrap',
-				contained: '.single-product',
-				fluid: '.single-product .container-fluid',
+				contained: '.single-product .container.shop-container',
+				fluid: '.single-product .container-fluid.shop-container',
 			},
 			neve_other_pages_content_width: {
 				content:

@@ -122,35 +122,37 @@ class TestNevePageCoverWidth extends WP_UnitTestCase {
 	}
 
 	/**
-	 * Containers without a content width setting, with their desktop width in percent.
-	 *
-	 * @return array<string, array{0: string, 1: list<int>}>
+	 * Every container limits its blocks, whatever the content width settings are.
 	 */
-	public function data_without_width_setting(): array {
+	public function test_every_container_limits_its_blocks(): void {
+		set_theme_mod( Config::MODS_OTHERS_CONTENT_WIDTH, 60 );
+		set_theme_mod( Config::MODS_ARCHIVE_CONTENT_WIDTH, 60 );
+
+		$this->assertSame( [ self::contained( 100 ) ], $this->get_widths( '.container' ) );
+		$this->assertSame( [ 'none' ], $this->get_widths( '.layout-fullwidth .container' ) );
+	}
+
+	/**
+	 * Containers whose desktop column is narrowed by the stylesheet.
+	 *
+	 * @return array<string, array{0: string}>
+	 */
+	public function data_stylesheet_columns(): array {
 		return [
-			'LifterLMS taxonomy' => [ '.neve-main > .container.lms-container', [ 100, 70 ] ],
-			'single download'    => [ '.neve-main > #nv-single-download-container.container', [ 100, 70 ] ],
-			'download archive'   => [ '#nv-edd-download-archive-container.container', [ 100 ] ],
-			'featured post'      => [ '.container.archive-container .nv-ft-post', [ 100 ] ],
-			'header row'         => [ '.header--row:not(.layout-fullwidth)', [ 100 ] ],
-			'page header row'    => [ '.page_header--row:not(.layout-fullwidth)', [ 100 ] ],
-			'footer row'         => [ '.footer--row:not(.layout-fullwidth)', [ 100 ] ],
+			'LifterLMS taxonomy' => [ '.neve-main > .container.lms-container' ],
+			'single download'    => [ '.neve-main > #nv-single-download-container.container' ],
 		];
 	}
 
 	/**
-	 * Blocks use the width of their column when no content width setting applies.
+	 * Blocks follow the desktop column set by the stylesheet.
 	 *
-	 * @dataProvider data_without_width_setting
+	 * @dataProvider data_stylesheet_columns
 	 *
-	 * @param string    $container Selector of the container.
-	 * @param list<int> $percents  Expected widths in percent, base rule first.
+	 * @param string $container Selector of the container.
 	 */
-	public function test_content_without_width_setting_uses_its_column( string $container, array $percents ): void {
-		set_theme_mod( Config::MODS_OTHERS_CONTENT_WIDTH, 60 );
-		set_theme_mod( Config::MODS_ARCHIVE_CONTENT_WIDTH, 60 );
-
-		$this->assertSame( array_map( [ self::class, 'contained' ], $percents ), $this->get_widths( $container ) );
+	public function test_content_follows_the_stylesheet_column( string $container ): void {
+		$this->assertSame( [ self::contained( 70 ) ], $this->get_widths( $container ) );
 	}
 
 	/**
@@ -183,8 +185,8 @@ class TestNevePageCoverWidth extends WP_UnitTestCase {
 			require_once __DIR__ . '/stubs/woocommerce-cart.php';
 		}
 
-		$this->assertSame( [ self::contained( 100 ), self::contained( 100 ) ], $this->get_widths( '.single-product', 'alignwide' ) );
-		$this->assertSame( [ self::fluid( 100 ), self::fluid( 100 ) ], $this->get_widths( '.single-product .container-fluid', 'alignwide' ) );
+		$this->assertSame( [ self::contained( 100 ), self::contained( 100 ) ], $this->get_widths( '.single-product .container.shop-container', 'alignwide' ) );
+		$this->assertSame( [ self::fluid( 100 ), self::fluid( 100 ) ], $this->get_widths( '.single-product .container-fluid.shop-container', 'alignwide' ) );
 	}
 
 	/**

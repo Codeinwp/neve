@@ -404,6 +404,24 @@ class Frontend extends Generator {
 
 			return;
 		}
+		// Any container limits its blocks; the column rules below narrow this further.
+		$this->_subscribers[ $this->get_aligned_inner_selector( [ '.container' ] ) ] = [
+			Config::CSS_PROP_MAX_WIDTH => [
+				Dynamic_Selector::META_KEY    => Config::MODS_CONTAINER_WIDTH,
+				Dynamic_Selector::META_FILTER => function ( $css_prop, $value, $meta, $device ) {
+					return $this->get_contained_max_width( 100 );
+				},
+			],
+		];
+		// The stylesheet removes the container limit in full-width builder rows.
+		$this->_subscribers[ $this->get_aligned_inner_selector( [ '.layout-fullwidth .container' ] ) ] = [
+			Config::CSS_PROP_MAX_WIDTH => [
+				Dynamic_Selector::META_KEY    => Config::MODS_CONTAINER_WIDTH,
+				Dynamic_Selector::META_FILTER => function ( $css_prop, $value, $meta, $device ) {
+					return 'max-width:none';
+				},
+			],
+		];
 		// Others content width.
 		$this->_subscribers['body:not(.single):not(.archive):not(.blog):not(.search):not(.error404) .neve-main > .container .col, body.post-type-archive-course .neve-main > .container .col, body.post-type-archive-llms_membership .neve-main > .container .col'] = [
 			Config::CSS_PROP_MAX_WIDTH => [
@@ -424,15 +442,6 @@ class Frontend extends Generator {
 		];
 		$this->_subscribers[ $this->get_aligned_inner_selector( [ '.container.single-page-container', 'body.post-type-archive-course .neve-main > .container.lms-container', 'body.post-type-archive-llms_membership .neve-main > .container.lms-container' ] ) ]   = [
 			Config::CSS_PROP_MAX_WIDTH => $this->get_inner_container_width_rule( Config::MODS_OTHERS_CONTENT_WIDTH, $this->sidebar_layout_width_default( Config::MODS_OTHERS_CONTENT_WIDTH ) ),
-		];
-		// No content width setting applies to these containers.
-		$this->_subscribers[ $this->get_aligned_inner_selector( [ '.neve-main > .container.lms-container', '.neve-main > #nv-single-download-container.container', '#nv-edd-download-archive-container.container', '.container.archive-container .nv-ft-post', '.header--row:not(.layout-fullwidth)', '.page_header--row:not(.layout-fullwidth)', '.footer--row:not(.layout-fullwidth)' ] ) ] = [
-			Config::CSS_PROP_MAX_WIDTH => [
-				Dynamic_Selector::META_KEY    => Config::MODS_CONTAINER_WIDTH,
-				Dynamic_Selector::META_FILTER => function ( $css_prop, $value, $meta, $device ) {
-					return $this->get_contained_max_width( 100 );
-				},
-			],
 		];
 		// The stylesheet limits these columns to 70% on desktop.
 		$this->_subscribers[ $this->get_aligned_inner_selector( [ '.neve-main > .container.lms-container', '.neve-main > #nv-single-download-container.container' ] ) ] = [
@@ -527,12 +536,8 @@ class Frontend extends Generator {
 			],
 		];
 
-		$this->_subscribers['.single-product .alignfull > [class*="__inner-container"], .single-product .alignwide > [class*="__inner-container"]']                                   = [
-			Config::CSS_PROP_MAX_WIDTH => $this->get_inner_container_width_rule( Config::MODS_SHOP_SINGLE_CONTENT_WIDTH, $this->sidebar_layout_width_default( Config::MODS_SHOP_SINGLE_CONTENT_WIDTH ) ),
-		];
-		$this->_subscribers['.single-product .container-fluid .alignfull > [class*="__inner-container"], .single-product .container-fluid .alignwide > [class*="__inner-container"]'] = [
-			Config::CSS_PROP_MAX_WIDTH => $this->get_fluid_inner_container_width_rule( Config::MODS_SHOP_SINGLE_CONTENT_WIDTH, $this->sidebar_layout_width_default( Config::MODS_SHOP_SINGLE_CONTENT_WIDTH ) ),
-		];
+		$this->add_aligned_inner_width_rules( '.single-product', '.shop-container', Config::MODS_SHOP_SINGLE_CONTENT_WIDTH );
+
 		$this->_subscribers['.single-product .neve-main > .shop-container .nv-sidebar-wrap'] = [
 			Config::CSS_PROP_MAX_WIDTH => [
 				Dynamic_Selector::META_KEY         => Config::MODS_SHOP_SINGLE_CONTENT_WIDTH,
