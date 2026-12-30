@@ -435,13 +435,27 @@ class Frontend extends Generator {
 				Dynamic_Selector::META_SUFFIX      => '%',
 			],
 		];
-		// Cover content width on pages.
-		$others_width_default = $this->sidebar_layout_width_default( Config::MODS_OTHERS_CONTENT_WIDTH );
-		$this->_subscribers['.single-page-container .alignfull > .wp-block-cover__inner-container, .single-page-container .alignwide > .wp-block-cover__inner-container']                                 = [
-			Config::CSS_PROP_MAX_WIDTH => $this->get_inner_container_width_rule( Config::MODS_OTHERS_CONTENT_WIDTH, $others_width_default ),
+		$this->_subscribers[ $this->get_aligned_inner_selector( [ '.container.single-page-container', '.container.lms-container' ] ) ] = [
+			Config::CSS_PROP_MAX_WIDTH => $this->get_inner_container_width_rule( Config::MODS_OTHERS_CONTENT_WIDTH, $this->sidebar_layout_width_default( Config::MODS_OTHERS_CONTENT_WIDTH ) ),
 		];
-		$this->_subscribers['.container-fluid.single-page-container .alignfull > .wp-block-cover__inner-container, .container-fluid.single-page-container .alignwide > .wp-block-cover__inner-container'] = [
-			Config::CSS_PROP_MAX_WIDTH => $this->get_fluid_inner_container_width_rule( Config::MODS_OTHERS_CONTENT_WIDTH, $others_width_default ),
+		// No content width setting applies to these containers.
+		$this->_subscribers[ $this->get_aligned_inner_selector( [ '#nv-single-download-container.container', '#nv-edd-download-archive-container.container', '.footer--row:not(.layout-fullwidth)' ] ) ] = [
+			Config::CSS_PROP_MAX_WIDTH => [
+				Dynamic_Selector::META_KEY    => Config::MODS_CONTAINER_WIDTH,
+				Dynamic_Selector::META_FILTER => function ( $css_prop, $value, $meta, $device ) {
+					return sprintf( 'max-width:calc(var(--container) - %spx)', Config::CONTENT_DEFAULT_PADDING );
+				},
+			],
+		];
+		// The stylesheet limits the single download column to 70% on desktop.
+		$this->_subscribers[ $this->get_aligned_inner_selector( [ '.neve-main > #nv-single-download-container.container' ] ) ] = [
+			Config::CSS_PROP_MAX_WIDTH => [
+				Dynamic_Selector::META_KEY         => Config::MODS_CONTAINER_WIDTH,
+				Dynamic_Selector::META_DEVICE_ONLY => Dynamic_Selector::DESKTOP,
+				Dynamic_Selector::META_FILTER      => function ( $css_prop, $value, $meta, $device ) {
+					return sprintf( 'max-width:calc(var(--container) * 0.7 - %spx)', Config::CONTENT_DEFAULT_PADDING );
+				},
+			],
 		];
 		// Archive content width.
 		$this->_subscribers['.neve-main > .archive-container .nv-index-posts.col'] = [
@@ -461,6 +475,7 @@ class Frontend extends Generator {
 				Dynamic_Selector::META_SUFFIX      => '%',
 			],
 		];
+		$this->add_aligned_inner_width_rules( 'body', '.archive-container', Config::MODS_ARCHIVE_CONTENT_WIDTH );
 		// Single content width.
 		list($context, $allowed_context) = $this->get_cpt_context( [ 'post' ] );
 		$sidebar_content_width_meta      = $this->get_sidebar_content_width_meta( $context, $allowed_context );
@@ -514,6 +529,7 @@ class Frontend extends Generator {
 			],
 		];
 
+		$this->add_aligned_inner_width_rules( '.archive.woocommerce', '.shop-container', Config::MODS_SHOP_ARCHIVE_CONTENT_WIDTH );
 
 		$this->_subscribers['.single-product .neve-main > .shop-container .nv-shop.col'] = [
 			Config::CSS_PROP_MAX_WIDTH => [
@@ -539,6 +555,43 @@ class Frontend extends Generator {
 				Dynamic_Selector::META_SUFFIX      => '%',
 			],
 		];
+	}
+
+	/**
+	 * Limit the inner container of full-width and wide blocks to a content width setting.
+	 *
+	 * @param string $body      Body selector.
+	 * @param string $container Class selector of the layout container.
+	 * @param string $mod_key   Content width theme mod key.
+	 *
+	 * @return void
+	 */
+	private function add_aligned_inner_width_rules( string $body, string $container, string $mod_key ) {
+		$default = $this->sidebar_layout_width_default( $mod_key );
+		$this->_subscribers[ $this->get_aligned_inner_selector( [ $body . ' .container' . $container ] ) ] = [
+			Config::CSS_PROP_MAX_WIDTH => $this->get_inner_container_width_rule( $mod_key, $default ),
+		];
+		// Next to a sidebar, the block already has the width of the content column.
+		$this->_subscribers[ $this->get_aligned_inner_selector( [ $body . ':not(.nv-sidebar-left):not(.nv-sidebar-right) .container-fluid' . $container ] ) ] = [
+			Config::CSS_PROP_MAX_WIDTH => $this->get_fluid_inner_container_width_rule( $mod_key, $default ),
+		];
+	}
+
+	/**
+	 * Get the selector for the inner container of full-width and wide blocks.
+	 *
+	 * @param string[] $containers Selectors of the containers that hold the blocks.
+	 *
+	 * @return string
+	 */
+	private function get_aligned_inner_selector( array $containers ): string {
+		$selectors = [];
+		foreach ( $containers as $container ) {
+			$selectors[] = $container . ' .alignfull > [class*="__inner-container"]';
+			$selectors[] = $container . ' .alignwide > [class*="__inner-container"]';
+		}
+
+		return implode( ', ', $selectors );
 	}
 
 	/**

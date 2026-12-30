@@ -992,6 +992,8 @@ if (
 			neve_blog_archive_content_width: {
 				content: '.archive-container .nv-index-posts',
 				sidebar: '.archive-container .nv-sidebar-wrap',
+				contained: 'body .container.archive-container',
+				fluid: 'body:not(.nv-sidebar-left):not(.nv-sidebar-right) .container-fluid.archive-container',
 			},
 			neve_single_post_content_width: {
 				content: '.single-post-container .nv-single-post-wrap',
@@ -1001,6 +1003,8 @@ if (
 				content: '.archive.woocommerce .shop-container .nv-shop.col',
 				sidebar:
 					'.archive.woocommerce .shop-container .nv-sidebar-wrap',
+				contained: '.archive.woocommerce .container.shop-container',
+				fluid: '.archive.woocommerce:not(.nv-sidebar-left):not(.nv-sidebar-right) .container-fluid.shop-container',
 			},
 			neve_single_product_content_width: {
 				content: '.single-product .shop-container .nv-shop.col',
@@ -1011,6 +1015,8 @@ if (
 					'body:not(.single):not(.archive):not(.blog):not(.search):not(.error404) .neve-main > .container .col, body.post-type-archive-course .neve-main > .container .col, body.post-type-archive-llms_membership .neve-main > .container .col',
 				sidebar:
 					'body:not(.single):not(.archive):not(.blog):not(.search):not(.error404) .nv-sidebar-wrap, body.post-type-archive-course .nv-sidebar-wrap, body.post-type-archive-llms_membership .nv-sidebar-wrap',
+				contained:
+					':is(.container.single-page-container, .container.lms-container)',
 			},
 			...dynamicContentWidths,
 		},
@@ -1048,6 +1054,19 @@ if (
 							style += `${args.sidebar} { max-width: ${
 								100 - newval
 							}% !important; }`;
+						}
+
+						const alignedInner =
+							':is(.alignfull, .alignwide) > [class*="__inner-container"]';
+						if (args.contained) {
+							style += `${
+								args.contained
+							} ${alignedInner} { max-width: calc(${
+								newval / 100
+							} * var(--container) - 30px); }`;
+						}
+						if (args.fluid) {
+							style += `${args.fluid} ${alignedInner} { max-width: calc(${newval}% + 15px); }`;
 						}
 
 						style += '}';

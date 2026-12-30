@@ -1,11 +1,23 @@
-import { test, expect, APIRequestContext, Page } from '@playwright/test';
+import { test, expect, APIRequestContext, Frame, Page } from '@playwright/test';
+import { setCustomizeSettings } from '../../utils';
 
 type ContentType = 'pages' | 'posts';
 type Box = { left: number; width: number };
+type CustomizeWindow = Window & {
+	wp: {
+		customize: {
+			(id: string): { set: (value: number) => void };
+			previewer: {
+				deferred: { active: { state: () => string } };
+			};
+		};
+	};
+};
 
 // Wide enough for both alignments to exceed the content width.
 const VIEWPORT = { width: 1920, height: 1080 };
-const INNER = ':scope > .wp-block-cover__inner-container';
+const COLUMN_PADDING = 15;
+const INNER = ':scope > [class*="__inner-container"]';
 
 const cover = (align: 'full' | 'wide', position = ''): string => {
 	const attribute = position ? `"contentPosition":"${position}",` : '';
@@ -22,11 +34,20 @@ const cover = (align: 'full' | 'wide', position = ''): string => {
 <!-- /wp:cover -->`;
 };
 
+const group = (align: 'full' | 'wide'): string =>
+	`<!-- wp:group {"align":"${align}"} -->
+<div class="wp-block-group align${align}"><!-- wp:paragraph -->
+<p>Group content</p>
+<!-- /wp:paragraph --></div>
+<!-- /wp:group -->`;
+
 const CONTENT = `<!-- wp:paragraph {"className":"plain-text"} -->
 <p class="plain-text">Page content</p>
 <!-- /wp:paragraph -->
 ${cover('full')}
-${cover('wide')}`;
+${cover('wide')}
+${group('full')}
+${group('wide')}`;
 
 const createdPaths: string[] = [];
 
@@ -56,7 +77,11 @@ const createContent = async (
 	return link;
 };
 
-const getBox = (page: Page, selector: string, inner = ''): Promise<Box> =>
+const getBox = (
+	page: Page | Frame,
+	selector: string,
+	inner = ''
+): Promise<Box> =>
 	page.locator(selector).evaluate((element, innerSelector) => {
 		const target = innerSelector
 			? element.querySelector(innerSelector)
@@ -73,7 +98,7 @@ const expectSameBox = (actual: Box, expected: Box): void => {
 	expect(Math.abs(actual.width - expected.width)).toBeLessThanOrEqual(1);
 };
 
-test.describe('Aligned Cover content on pages', () => {
+test.describe('Aligned block content', () => {
 	test.use({ viewport: VIEWPORT });
 
 	test.afterEach(async ({ request }) => {
@@ -88,12 +113,90 @@ test.describe('Aligned Cover content on pages', () => {
 		);
 
 		const text = await getBox(page, '.plain-text');
-		for (const align of ['alignfull', 'alignwide']) {
-			const selector = `.wp-block-cover.${align}`;
+		for (const selector of [
+			'.wp-block-cover.alignfull',
+			'.wp-block-cover.alignwide',
+			'.wp-block-group.alignfull',
+			'.wp-block-group.alignwide',
+		]) {
 			const outer = await getBox(page, selector);
 			expect(outer.width).toBeGreaterThan(text.width + 20);
 			expectSameBox(await getBox(page, selector, INNER), text);
 		}
+	});
+
+	test('follows the content width of the blog post list', async ({
+		page,
+		request,
+		baseURL,
+	}) => {
+		await createContent(request, 'posts', 'Cover width list', CONTENT);
+		await setCustomizeSettings(
+			'alignedContentList',
+			{
+				neve_blog_archive_layout: 'default',
+				neve_post_excerpt_length: 300,
+				neve_blog_archive_sidebar_layout: 'full-width',
+				neve_blog_archive_content_width: 80,
+			},
+			{ request, baseURL }
+		);
+		await page.goto('/?s=Cover+width+list&test_name=alignedContentList');
+
+		const column = await getBox(page, '.nv-index-posts');
+		for (const block of ['cover', 'group']) {
+			expectSameBox(
+				await getBox(page, `.wp-block-${block}.alignfull`, INNER),
+				{
+					left: column.left + COLUMN_PADDING,
+					width: column.width - 2 * COLUMN_PADDING,
+				}
+			);
+		}
+	});
+
+	test('follows the pages content width in the Customizer preview', async ({
+		page,
+		request,
+	}) => {
+		const link = await createContent(
+			request,
+			'pages',
+			'Cover preview page',
+			CONTENT
+		);
+		await page.goto(
+			`/wp-admin/customize.php?url=${encodeURIComponent(link)}`
+		);
+		await page.waitForFunction(
+			() =>
+				(
+					window as unknown as CustomizeWindow
+				).wp?.customize?.previewer?.deferred.active.state() ===
+				'resolved'
+		);
+		const iframe = await page
+			.locator('#customize-preview iframe')
+			.last()
+			.elementHandle();
+		const preview = await iframe?.contentFrame();
+		if (!preview) {
+			throw new Error('Missing preview frame');
+		}
+		const initial = await getBox(preview, '.plain-text');
+
+		await page.evaluate(() =>
+			(window as unknown as CustomizeWindow).wp
+				.customize('neve_other_pages_content_width')
+				.set(60)
+		);
+		await expect
+			.poll(async () => (await getBox(preview, '.plain-text')).width)
+			.toBeLessThan(initial.width);
+		expectSameBox(
+			await getBox(preview, '.wp-block-cover.alignfull', INNER),
+			await getBox(preview, '.plain-text')
+		);
 	});
 
 	test('matches a post with the same content width', async ({
