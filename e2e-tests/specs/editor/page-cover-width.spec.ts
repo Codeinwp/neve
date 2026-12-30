@@ -1,110 +1,33 @@
-import { test, expect, APIRequestContext, Frame, Page } from '@playwright/test';
+import { test, expect, Frame, Page } from '@playwright/test';
 import { setCustomizeSettings } from '../../utils';
+import {
+	COLUMN_PADDING,
+	CONTENT,
+	Device,
+	INNER,
+	VIEWPORT,
+	cover,
+	createContent,
+	deleteCreatedContent,
+	expectSameBox,
+	getBox,
+	getContentBox,
+	openPreview,
+	previewDevice,
+	setSetting,
+} from '../../aligned-blocks';
 
-type ContentType = 'pages' | 'posts';
-type Box = { left: number; width: number };
-type CustomizeWindow = Window & {
-	wp: {
-		customize: {
-			(id: string): { set: (value: number) => void };
-			previewer: {
-				deferred: { active: { state: () => string } };
-			};
-		};
-	};
-};
-
-// Wide enough for both alignments to exceed the content width.
-const VIEWPORT = { width: 1920, height: 1080 };
-const COLUMN_PADDING = 15;
-const INNER = ':scope > [class*="__inner-container"]';
-
-const cover = (align: 'full' | 'wide', position = ''): string => {
-	const attribute = position ? `"contentPosition":"${position}",` : '';
-	const className = position
-		? ` has-custom-content-position is-position-${position.replace(
-				' ',
-				'-'
-		  )}`
-		: '';
-	return `<!-- wp:cover {"customOverlayColor":"#222222","isUserOverlayColor":true,${attribute}"align":"${align}"} -->
-<div class="wp-block-cover align${align}${className}"><span aria-hidden="true" class="wp-block-cover__background has-background-dim-100 has-background-dim" style="background-color:#222222"></span><div class="wp-block-cover__inner-container"><!-- wp:paragraph -->
-<p>Cover content</p>
-<!-- /wp:paragraph --></div></div>
-<!-- /wp:cover -->`;
-};
-
-const group = (align: 'full' | 'wide'): string =>
-	`<!-- wp:group {"align":"${align}"} -->
-<div class="wp-block-group align${align}"><!-- wp:paragraph -->
-<p>Group content</p>
-<!-- /wp:paragraph --></div>
-<!-- /wp:group -->`;
-
-const CONTENT = `<!-- wp:paragraph {"className":"plain-text"} -->
-<p class="plain-text">Page content</p>
-<!-- /wp:paragraph -->
-${cover('full')}
-${cover('wide')}
-${group('full')}
-${group('wide')}`;
-
-const createdPaths: string[] = [];
-
-const createContent = async (
-	request: APIRequestContext,
-	type: ContentType,
-	title: string,
-	content: string,
-	meta: Record<string, string | number> = {}
-): Promise<string> => {
-	const response = await request.post(`/wp-json/wp/v2/${type}`, {
-		data: {
-			title,
-			status: 'publish',
-			content,
-			meta: {
-				neve_meta_sidebar: 'full-width',
-				neve_meta_container: 'contained',
-				...meta,
-			},
-		},
-	});
-	expect(response.ok()).toBeTruthy();
-
-	const { id, link }: { id: number; link: string } = await response.json();
-	createdPaths.push(`/wp-json/wp/v2/${type}/${id}`);
-	return link;
-};
-
-const getBox = (
-	page: Page | Frame,
-	selector: string,
-	inner = ''
-): Promise<Box> =>
-	page.locator(selector).evaluate((element, innerSelector) => {
-		const target = innerSelector
-			? element.querySelector(innerSelector)
-			: element;
-		if (!target) {
-			throw new Error(`Missing ${innerSelector}`);
-		}
-		const { left, width } = target.getBoundingClientRect();
-		return { left, width };
-	}, inner);
-
-const expectSameBox = (actual: Box, expected: Box): void => {
-	expect(Math.abs(actual.left - expected.left)).toBeLessThanOrEqual(1);
-	expect(Math.abs(actual.width - expected.width)).toBeLessThanOrEqual(1);
+const LIST_SETTINGS = {
+	neve_blog_archive_layout: 'default',
+	neve_post_excerpt_length: 300,
+	neve_blog_archive_sidebar_layout: 'full-width',
 };
 
 test.describe('Aligned block content', () => {
 	test.use({ viewport: VIEWPORT });
 
 	test.afterEach(async ({ request }) => {
-		for (const path of createdPaths.splice(0)) {
-			await request.delete(`${path}?force=true`);
-		}
+		await deleteCreatedContent(request);
 	});
 
 	test('lines up with the page content', async ({ page, request }) => {
@@ -134,68 +57,50 @@ test.describe('Aligned block content', () => {
 		await setCustomizeSettings(
 			'alignedContentList',
 			{
-				neve_blog_archive_layout: 'default',
-				neve_post_excerpt_length: 300,
-				neve_blog_archive_sidebar_layout: 'full-width',
+				...LIST_SETTINGS,
 				neve_blog_archive_content_width: 80,
 			},
 			{ request, baseURL }
 		);
 		await page.goto('/?s=Cover+width+list&test_name=alignedContentList');
 
-		const column = await getBox(page, '.nv-index-posts');
+		const column = await getContentBox(page, '.nv-index-posts');
 		for (const block of ['cover', 'group']) {
 			expectSameBox(
 				await getBox(page, `.wp-block-${block}.alignfull`, INNER),
-				{
-					left: column.left + COLUMN_PADDING,
-					width: column.width - 2 * COLUMN_PADDING,
-				}
+				column
 			);
 		}
 	});
 
-	test('follows the pages content width in the Customizer preview', async ({
+	test('uses the container width in the featured post', async ({
 		page,
 		request,
+		baseURL,
 	}) => {
-		const link = await createContent(
+		await createContent(
 			request,
-			'pages',
-			'Cover preview page',
-			CONTENT
+			'posts',
+			'Cover featured post',
+			CONTENT,
+			{},
+			{ sticky: true }
 		);
-		await page.goto(
-			`/wp-admin/customize.php?url=${encodeURIComponent(link)}`
+		await setCustomizeSettings(
+			'alignedContentFeatured',
+			{
+				...LIST_SETTINGS,
+				neve_enable_featured_post: true,
+				neve_featured_post_target: 'sticky',
+				neve_blog_archive_content_width: 60,
+			},
+			{ request, baseURL }
 		);
-		await page.waitForFunction(
-			() =>
-				(
-					window as unknown as CustomizeWindow
-				).wp?.customize?.previewer?.deferred.active.state() ===
-				'resolved'
-		);
-		const iframe = await page
-			.locator('#customize-preview iframe')
-			.last()
-			.elementHandle();
-		const preview = await iframe?.contentFrame();
-		if (!preview) {
-			throw new Error('Missing preview frame');
-		}
-		const initial = await getBox(preview, '.plain-text');
+		await page.goto('/?test_name=alignedContentFeatured');
 
-		await page.evaluate(() =>
-			(window as unknown as CustomizeWindow).wp
-				.customize('neve_other_pages_content_width')
-				.set(60)
-		);
-		await expect
-			.poll(async () => (await getBox(preview, '.plain-text')).width)
-			.toBeLessThan(initial.width);
 		expectSameBox(
-			await getBox(preview, '.wp-block-cover.alignfull', INNER),
-			await getBox(preview, '.plain-text')
+			await getBox(page, '.nv-ft-post .wp-block-cover.alignfull', INNER),
+			await getContentBox(page, '.archive-container')
 		);
 	});
 
@@ -276,5 +181,169 @@ test.describe('Aligned block content', () => {
 		const outer = await getBox(page, '.wp-block-cover.alignfull');
 		const inner = await getBox(page, '.wp-block-cover.alignfull', INNER);
 		expect(inner.left - outer.left).toBeLessThan(50);
+	});
+});
+
+test.describe('Aligned block content in the Customizer preview', () => {
+	test.use({ viewport: VIEWPORT });
+
+	test.afterEach(async ({ request }) => {
+		await deleteCreatedContent(request);
+	});
+
+	const expectPreviewWidth = async (
+		page: Page,
+		preview: Frame,
+		setting: string,
+		column: string
+	): Promise<void> => {
+		const initial = await getBox(preview, column);
+		await setSetting(page, setting, 60);
+		await expect
+			.poll(async () => (await getBox(preview, column)).width)
+			.toBeLessThan(initial.width);
+		expectSameBox(
+			await getBox(preview, '.wp-block-cover.alignfull', INNER),
+			await getContentBox(preview, column)
+		);
+	};
+
+	for (const [type, setting, column] of [
+		['pages', 'neve_other_pages_content_width', '.nv-single-page-wrap'],
+		['posts', 'neve_single_post_content_width', '.nv-single-post-wrap'],
+	] as const) {
+		test(`follows the content width of ${type}`, async ({
+			page,
+			request,
+			baseURL,
+		}) => {
+			await setCustomizeSettings(
+				'alignedPreviewSingle',
+				{
+					neve_other_pages_content_width: 100,
+					neve_single_post_content_width: 100,
+				},
+				{ request, baseURL }
+			);
+			const link = await createContent(
+				request,
+				type,
+				`Cover preview ${type}`,
+				CONTENT
+			);
+			const preview = await openPreview(
+				page,
+				`${link}?test_name=alignedPreviewSingle`,
+				'alignedPreviewSingle'
+			);
+			await expectPreviewWidth(page, preview, setting, column);
+		});
+	}
+
+	for (const container of ['contained', 'full-width']) {
+		test(`follows the content width of a ${container} blog list`, async ({
+			page,
+			request,
+			baseURL,
+		}) => {
+			const testName = `alignedPreviewList-${container}`;
+			await createContent(
+				request,
+				'posts',
+				`Cover list ${container}`,
+				CONTENT
+			);
+			await setCustomizeSettings(
+				testName,
+				{
+					...LIST_SETTINGS,
+					neve_blog_archive_container_style: container,
+					neve_blog_archive_content_width: 100,
+				},
+				{ request, baseURL }
+			);
+			const preview = await openPreview(
+				page,
+				`${baseURL}/?s=Cover+list+${container}&test_name=${testName}`,
+				testName
+			);
+			await expectPreviewWidth(
+				page,
+				preview,
+				'neve_blog_archive_content_width',
+				'.nv-index-posts'
+			);
+			expectSameBox(
+				await getBox(preview, '.wp-block-cover.alignwide', INNER),
+				await getContentBox(preview, '.nv-index-posts')
+			);
+		});
+	}
+
+	test('follows the sitewide content width', async ({
+		page,
+		request,
+		baseURL,
+	}) => {
+		await setCustomizeSettings(
+			'alignedPreviewSitewide',
+			{
+				neve_advanced_layout_options: 0,
+				neve_sitewide_content_width: 100,
+			},
+			{ request, baseURL }
+		);
+		const link = await createContent(
+			request,
+			'pages',
+			'Cover preview sitewide',
+			CONTENT
+		);
+		const preview = await openPreview(
+			page,
+			`${link}?test_name=alignedPreviewSitewide`,
+			'alignedPreviewSitewide'
+		);
+		await expectPreviewWidth(
+			page,
+			preview,
+			'neve_sitewide_content_width',
+			'.nv-single-page-wrap'
+		);
+	});
+
+	test('follows the container width on every device', async ({
+		page,
+		request,
+	}) => {
+		const link = await createContent(
+			request,
+			'pages',
+			'Cover preview container',
+			CONTENT
+		);
+		const preview = await openPreview(page, link);
+		const widths: Record<Device, number> = {
+			mobile: 250,
+			tablet: 600,
+			desktop: 1000,
+		};
+		await setSetting(page, 'neve_container_width', JSON.stringify(widths));
+
+		for (const device of ['desktop', 'tablet', 'mobile'] as const) {
+			await previewDevice(page, device);
+			await expect
+				.poll(
+					async () =>
+						(
+							await getBox(
+								preview,
+								'.wp-block-cover.alignfull',
+								INNER
+							)
+						).width
+				)
+				.toBe(widths[device] - 2 * COLUMN_PADDING);
+		}
 	});
 });
