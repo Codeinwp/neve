@@ -85,8 +85,9 @@ class TestNevePageCoverWidth extends WP_UnitTestCase {
 	public function data_contained(): array {
 		return [
 			'page'             => [ '.container.single-page-container', Config::MODS_OTHERS_CONTENT_WIDTH ],
-			'LifterLMS'        => [ '.container.lms-container', Config::MODS_OTHERS_CONTENT_WIDTH ],
-			'blog and archive' => [ 'body .container.archive-container', Config::MODS_ARCHIVE_CONTENT_WIDTH ],
+			'courses'          => [ 'body.post-type-archive-course .neve-main > .container.lms-container', Config::MODS_OTHERS_CONTENT_WIDTH ],
+			'memberships'      => [ 'body.post-type-archive-llms_membership .neve-main > .container.lms-container', Config::MODS_OTHERS_CONTENT_WIDTH ],
+			'blog and archive' => [ 'body .container.archive-container .nv-index-posts', Config::MODS_ARCHIVE_CONTENT_WIDTH ],
 		];
 	}
 
@@ -109,43 +110,42 @@ class TestNevePageCoverWidth extends WP_UnitTestCase {
 	}
 
 	/**
-	 * Containers without a content width setting.
+	 * Containers without a content width setting, with their desktop width in percent.
 	 *
-	 * @return array<string, array{0: string}>
+	 * @return array<string, array{0: string, 1: list<int>}>
 	 */
 	public function data_without_width_setting(): array {
 		return [
-			'single download'  => [ '#nv-single-download-container.container' ],
-			'download archive' => [ '#nv-edd-download-archive-container.container' ],
-			'footer row'       => [ '.footer--row:not(.layout-fullwidth)' ],
+			'LifterLMS taxonomy' => [ '.neve-main > .container.lms-container', [ 100, 70 ] ],
+			'single download'    => [ '.neve-main > #nv-single-download-container.container', [ 100, 70 ] ],
+			'download archive'   => [ '#nv-edd-download-archive-container.container', [ 100 ] ],
+			'featured post'      => [ '.container.archive-container .nv-ft-post', [ 100 ] ],
+			'footer row'         => [ '.footer--row:not(.layout-fullwidth)', [ 100 ] ],
 		];
 	}
 
 	/**
-	 * Blocks use the container width when no content width setting applies.
+	 * Blocks use the width of their column when no content width setting applies.
 	 *
 	 * @dataProvider data_without_width_setting
 	 *
-	 * @param string $container Selector of the container.
+	 * @param string    $container Selector of the container.
+	 * @param list<int> $percents  Expected widths in percent, base rule first.
 	 */
-	public function test_content_without_width_setting_uses_the_container( string $container ): void {
-		$this->assertSame( [ self::contained( 100 ) ], $this->get_widths( $container ) );
+	public function test_content_without_width_setting_uses_its_column( string $container, array $percents ): void {
+		set_theme_mod( Config::MODS_OTHERS_CONTENT_WIDTH, 60 );
+		set_theme_mod( Config::MODS_ARCHIVE_CONTENT_WIDTH, 60 );
+
+		$this->assertSame( array_map( [ self::class, 'contained' ], $percents ), $this->get_widths( $container ) );
 	}
 
 	/**
-	 * Single downloads follow their narrower desktop column.
-	 */
-	public function test_single_download_follows_its_desktop_column(): void {
-		$this->assertSame( [ self::contained( 70 ) ], $this->get_widths( '.neve-main > #nv-single-download-container.container' ) );
-	}
-
-	/**
-	 * Archives in a full-width container follow the setting only when no sidebar narrows the column.
+	 * Archives in a full-width container follow the width of their column.
 	 */
 	public function test_archive_in_full_width_container(): void {
 		set_theme_mod( Config::MODS_ARCHIVE_CONTENT_WIDTH, 60 );
 
-		$this->assertSame( [ 'calc(60% + 15px)' ], $this->get_widths( 'body:not(.nv-sidebar-left):not(.nv-sidebar-right) .container-fluid.archive-container' ) );
+		$this->assertSame( [ 'calc((100vw + 30px) * 60 / 100 - 30px)' ], $this->get_widths( 'body .container-fluid.archive-container .nv-index-posts' ) );
 	}
 
 	/**
@@ -158,7 +158,7 @@ class TestNevePageCoverWidth extends WP_UnitTestCase {
 		set_theme_mod( Config::MODS_SHOP_ARCHIVE_CONTENT_WIDTH, 60 );
 
 		$this->assertSame( [ self::contained( 100 ), self::contained( 60 ) ], $this->get_widths( '.archive.woocommerce .container.shop-container' ) );
-		$this->assertSame( [ 'calc(60% + 15px)' ], $this->get_widths( '.archive.woocommerce:not(.nv-sidebar-left):not(.nv-sidebar-right) .container-fluid.shop-container' ) );
+		$this->assertSame( [ 'calc((100vw + 30px) * 60 / 100 - 30px)' ], $this->get_widths( '.archive.woocommerce .container-fluid.shop-container' ) );
 	}
 
 	/**

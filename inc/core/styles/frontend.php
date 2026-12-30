@@ -428,11 +428,11 @@ class Frontend extends Generator {
 				Dynamic_Selector::META_SUFFIX      => '%',
 			],
 		];
-		$this->_subscribers[ $this->get_aligned_inner_selector( [ '.container.single-page-container', '.container.lms-container' ] ) ] = [
+		$this->_subscribers[ $this->get_aligned_inner_selector( [ '.container.single-page-container', 'body.post-type-archive-course .neve-main > .container.lms-container', 'body.post-type-archive-llms_membership .neve-main > .container.lms-container' ] ) ]   = [
 			Config::CSS_PROP_MAX_WIDTH => $this->get_inner_container_width_rule( Config::MODS_OTHERS_CONTENT_WIDTH, $this->sidebar_layout_width_default( Config::MODS_OTHERS_CONTENT_WIDTH ) ),
 		];
 		// No content width setting applies to these containers.
-		$this->_subscribers[ $this->get_aligned_inner_selector( [ '#nv-single-download-container.container', '#nv-edd-download-archive-container.container', '.footer--row:not(.layout-fullwidth)' ] ) ] = [
+		$this->_subscribers[ $this->get_aligned_inner_selector( [ '.neve-main > .container.lms-container', '.neve-main > #nv-single-download-container.container', '#nv-edd-download-archive-container.container', '.container.archive-container .nv-ft-post', '.footer--row:not(.layout-fullwidth)' ] ) ] = [
 			Config::CSS_PROP_MAX_WIDTH => [
 				Dynamic_Selector::META_KEY    => Config::MODS_CONTAINER_WIDTH,
 				Dynamic_Selector::META_FILTER => function ( $css_prop, $value, $meta, $device ) {
@@ -440,8 +440,8 @@ class Frontend extends Generator {
 				},
 			],
 		];
-		// The stylesheet limits the single download column to 70% on desktop.
-		$this->_subscribers[ $this->get_aligned_inner_selector( [ '.neve-main > #nv-single-download-container.container' ] ) ] = [
+		// The stylesheet limits these columns to 70% on desktop.
+		$this->_subscribers[ $this->get_aligned_inner_selector( [ '.neve-main > .container.lms-container', '.neve-main > #nv-single-download-container.container' ] ) ] = [
 			Config::CSS_PROP_MAX_WIDTH => [
 				Dynamic_Selector::META_KEY         => Config::MODS_CONTAINER_WIDTH,
 				Dynamic_Selector::META_DEVICE_ONLY => Dynamic_Selector::DESKTOP,
@@ -468,7 +468,7 @@ class Frontend extends Generator {
 				Dynamic_Selector::META_SUFFIX      => '%',
 			],
 		];
-		$this->add_aligned_inner_width_rules( 'body', '.archive-container', Config::MODS_ARCHIVE_CONTENT_WIDTH );
+		$this->add_aligned_inner_width_rules( 'body', '.archive-container .nv-index-posts', Config::MODS_ARCHIVE_CONTENT_WIDTH );
 		// Single content width.
 		list($context, $allowed_context) = $this->get_cpt_context( [ 'post' ] );
 		$sidebar_content_width_meta      = $this->get_sidebar_content_width_meta( $context, $allowed_context );
@@ -554,19 +554,26 @@ class Frontend extends Generator {
 	 * Limit the inner container of full-width and wide blocks to a content width setting.
 	 *
 	 * @param string $body      Body selector.
-	 * @param string $container Class selector of the layout container.
+	 * @param string $container Selector of the content column, starting with the class of its layout container.
 	 * @param string $mod_key   Content width theme mod key.
 	 *
 	 * @return void
 	 */
 	private function add_aligned_inner_width_rules( string $body, string $container, string $mod_key ) {
 		$default = $this->sidebar_layout_width_default( $mod_key );
-		$this->_subscribers[ $this->get_aligned_inner_selector( [ $body . ' .container' . $container ] ) ] = [
+		$this->_subscribers[ $this->get_aligned_inner_selector( [ $body . ' .container' . $container ] ) ]       = [
 			Config::CSS_PROP_MAX_WIDTH => $this->get_inner_container_width_rule( $mod_key, $default ),
 		];
-		// Next to a sidebar, the block already has the width of the content column.
-		$this->_subscribers[ $this->get_aligned_inner_selector( [ $body . ':not(.nv-sidebar-left):not(.nv-sidebar-right) .container-fluid' . $container ] ) ] = [
-			Config::CSS_PROP_MAX_WIDTH => $this->get_fluid_inner_container_width_rule( $mod_key, $default ),
+		$this->_subscribers[ $this->get_aligned_inner_selector( [ $body . ' .container-fluid' . $container ] ) ] = [
+			Config::CSS_PROP_MAX_WIDTH => [
+				Dynamic_Selector::META_KEY         => $mod_key,
+				Dynamic_Selector::META_DEFAULT     => $default,
+				Dynamic_Selector::META_DEVICE_ONLY => Dynamic_Selector::DESKTOP,
+				Dynamic_Selector::META_FILTER      => function ( $css_prop, $value, $meta, $device ) {
+					// The row is wider than the viewport by the column padding.
+					return sprintf( 'max-width:calc((100vw + %1$spx) * %2$s / 100 - %1$spx)', Config::CONTENT_DEFAULT_PADDING, $value );
+				},
+			],
 		];
 	}
 
