@@ -69,6 +69,7 @@ class Site_Get_State extends Abstract_Ability {
 	protected function get_input_schema() {
 		return array(
 			'type'       => 'object',
+			'default'    => array(),
 			'properties' => array(
 				'sections' => array(
 					'type'        => 'array',
