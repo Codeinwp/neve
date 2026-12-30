@@ -385,6 +385,11 @@ class Display_Fields {
 				return new WP_Error( 'neve_ability_field_unavailable', (string) $field['unavailable'], array( 'status' => 403 ) );
 			}
 
+			// An object without a device sends nothing.
+			if ( 'responsive_int' === $field['type'] && array() === $value ) {
+				continue;
+			}
+
 			$clean = self::sanitize_field( $field, $value, $group . '.' . $name );
 			if ( is_wp_error( $clean ) ) {
 				return $clean;
@@ -450,7 +455,7 @@ class Display_Fields {
 
 				return (int) $value;
 			case 'responsive_int':
-				if ( ! is_array( $value ) || empty( $value ) ) {
+				if ( ! is_array( $value ) ) {
 					return $invalid;
 				}
 

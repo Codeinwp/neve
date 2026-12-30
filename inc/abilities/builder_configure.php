@@ -232,8 +232,8 @@ trait Builder_Configure {
 		$warnings = array();
 
 		$style = self::without_empty_objects( $style );
-		if ( isset( $style['height'] ) ) {
-			set_theme_mod( $prefix . '_height', $builder->sanitize_responsive_int_json( $style['height'] ) );
+		if ( isset( $style['height'] ) && is_array( $style['height'] ) ) {
+			$this->apply_row_height( $builder, $prefix . '_height', $style['height'] );
 		}
 		$style_mods = array(
 			'background' => $prefix . '_background',
@@ -257,6 +257,38 @@ trait Builder_Configure {
 		}
 
 		return $warnings;
+	}
+
+	/**
+	 * Merge the sent devices and units onto a row's current height, and save it when that changes it.
+	 *
+	 * @param Abstract_Builder $builder The builder instance.
+	 * @param string           $mod     Theme mod name.
+	 * @param array<mixed>     $height  Height as sent.
+	 * @return void
+	 */
+	private function apply_row_height( Abstract_Builder $builder, $mod, array $height ) {
+		// Without a saved height, every device is 0: the row sizes to its content.
+		$current = $builder->sanitize_responsive_int_json( get_theme_mod( $mod ) );
+		$devices = array_filter( array_diff_key( $height, array( 'suffix' => true ) ), 'is_numeric' );
+		$merged  = array_merge( json_decode( $current, true ), $devices );
+
+		if ( isset( $height['suffix'] ) && is_array( $height['suffix'] ) ) {
+			$units = array_filter(
+				$height['suffix'],
+				static function ( $unit ) {
+					return in_array( $unit, array( 'px', 'em', 'rem', '%' ), true );
+				}
+			);
+			if ( ! empty( $units ) ) {
+				$merged['suffix'] = array_merge( isset( $merged['suffix'] ) ? $merged['suffix'] : array(), $units );
+			}
+		}
+
+		$merged = $builder->sanitize_responsive_int_json( $merged );
+		if ( $merged !== $current ) {
+			set_theme_mod( $mod, $merged );
+		}
 	}
 
 	/**

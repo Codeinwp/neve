@@ -413,10 +413,32 @@ class Appearance_Update extends Abstract_Ability {
 			}
 		}
 
-		// Saving unchanged colors would pin the default palettes.
 		if ( $global !== $current ) {
-			set_theme_mod( 'neve_global_colors', $global );
+			$this->save_global_colors( $global, $current );
 		}
+	}
+
+	/**
+	 * Save the global colors without the built-in palettes the site never changed, so those keep following the theme.
+	 *
+	 * The theme fills in missing built-in palettes when it reads the setting (neve_sanitize_global_colors()).
+	 *
+	 * @param array<mixed> $global  New global colors.
+	 * @param array<mixed> $current Global colors before the change.
+	 * @return void
+	 */
+	private function save_global_colors( array $global, array $current ) {
+		$mods   = get_theme_mods();
+		$stored = isset( $mods['neve_global_colors'] ) ? $mods['neve_global_colors'] : array();
+		$stored = is_string( $stored ) ? json_decode( $stored, true ) : $stored;
+
+		foreach ( $current['palettes'] as $slug => $palette ) {
+			if ( ! isset( $stored['palettes'][ $slug ]['colors'] ) && $palette === $global['palettes'][ $slug ] ) {
+				unset( $global['palettes'][ $slug ] );
+			}
+		}
+
+		set_theme_mod( 'neve_global_colors', $global );
 	}
 
 	/**
@@ -464,9 +486,11 @@ class Appearance_Update extends Abstract_Ability {
 	 * @return void
 	 */
 	private function apply_layout( array $layout, array &$updated ) {
-		if ( ! empty( $layout['container_width'] ) && is_array( $layout['container_width'] ) ) {
-			$current = $this->get_container_width();
-			$merged  = array_merge( $current, $layout['container_width'] );
+		$current = $this->get_container_width();
+		$widths  = isset( $layout['container_width'] ) ? array_intersect_key( (array) $layout['container_width'], $current ) : array();
+		if ( ! empty( $widths ) ) {
+			// The integer schema also accepts "1170" and 1170.0.
+			$merged = array_merge( $current, array_map( 'intval', $widths ) );
 			// Saving an unchanged width would pin the default one.
 			if ( $merged !== $current ) {
 				set_theme_mod( 'neve_container_width', wp_json_encode( $merged ) );
