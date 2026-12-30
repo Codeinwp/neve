@@ -132,6 +132,48 @@ test.describe('Aligned block content', () => {
 		);
 	});
 
+	for (const [source, settings, meta] of [
+		['Customizer', { neve_other_pages_content_width: 80 }, {}],
+		[
+			'individual',
+			{},
+			{
+				neve_meta_enable_content_width: 'on',
+				neve_meta_content_width: 80,
+			},
+		],
+	] as const) {
+		test(`follows the ${source} content width in a window narrower than the container`, async ({
+			page,
+			request,
+			baseURL,
+		}) => {
+			const testName = `alignedNarrow-${source}`;
+			await page.setViewportSize({ width: 1000, height: 800 });
+			await setCustomizeSettings(testName, settings, {
+				request,
+				baseURL,
+			});
+			const link = await createContent(
+				request,
+				'pages',
+				`Cover narrow ${source}`,
+				CONTENT,
+				meta
+			);
+			await page.goto(`${link}?test_name=${testName}`);
+
+			const column = await getContentBox(page, '.nv-single-page-wrap');
+			expect(column.width).toBe(770);
+			for (const block of ['cover', 'group']) {
+				expectSameBox(
+					await getBox(page, `.wp-block-${block}.alignfull`, INNER),
+					column
+				);
+			}
+		});
+	}
+
 	test('stays wide in a full-width container', async ({ page, request }) => {
 		await page.goto(
 			await createContent(
@@ -239,6 +281,42 @@ test.describe('Aligned block content in the Customizer preview', () => {
 			await expectPreviewWidth(page, preview, setting, column);
 		});
 	}
+
+	test('follows the content width in a preview narrower than the container', async ({
+		page,
+		request,
+		baseURL,
+	}) => {
+		await setCustomizeSettings(
+			'alignedPreviewNarrow',
+			{
+				neve_container_width: JSON.stringify({
+					mobile: 748,
+					tablet: 992,
+					desktop: 2000,
+				}),
+				neve_other_pages_content_width: 100,
+			},
+			{ request, baseURL }
+		);
+		const link = await createContent(
+			request,
+			'pages',
+			'Cover preview narrow',
+			CONTENT
+		);
+		const preview = await openPreview(
+			page,
+			`${link}?test_name=alignedPreviewNarrow`,
+			'alignedPreviewNarrow'
+		);
+		await expectPreviewWidth(
+			page,
+			preview,
+			'neve_other_pages_content_width',
+			'.nv-single-page-wrap'
+		);
+	});
 
 	for (const container of ['contained', 'full-width']) {
 		test(`follows the content width of a ${container} blog list`, async ({

@@ -597,14 +597,14 @@ class Frontend extends Generator {
 	/**
 	 * Get the max-width declaration for content in a contained layout.
 	 *
-	 * The variable already holds the container width of the current device.
+	 * The container is never wider than the viewport.
 	 *
 	 * @param int|float|numeric-string $percent Content width, in percent of the container.
 	 *
 	 * @return string
 	 */
 	private function get_contained_max_width( $percent ): string {
-		return sprintf( 'max-width:calc(var(--container) * %s / 100 - %spx)', $percent, Config::CONTENT_DEFAULT_PADDING );
+		return sprintf( 'max-width:calc(min(var(--container), 100vw) * %s / 100 - %spx)', $percent, Config::CONTENT_DEFAULT_PADDING );
 	}
 
 	/**

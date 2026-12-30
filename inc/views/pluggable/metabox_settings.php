@@ -363,7 +363,7 @@ class Metabox_Settings {
 				$hide_sidebar = 'display: none;';
 			}
 		}
-		$contained_width = 'calc(var(--container) * %s / 100 - ' . Config::CONTENT_DEFAULT_PADDING . 'px)';
+		$contained_width = 'calc(min(var(--container), 100vw) * %s / 100 - ' . Config::CONTENT_DEFAULT_PADDING . 'px)';
 		$extra_css       = '';
 		if ( $container === 'contained' ) {
 			$extra_css = '

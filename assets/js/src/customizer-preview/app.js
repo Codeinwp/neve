@@ -1088,7 +1088,7 @@ if (
 							...args,
 						};
 						if (contained) {
-							style += `${contained} ${alignedInner} { max-width: calc(var(--container) * ${newval} / 100 - 30px); }`;
+							style += `${contained} ${alignedInner} { max-width: calc(min(var(--container), 100vw) * ${newval} / 100 - 30px); }`;
 						}
 						if (fluid) {
 							style += `${fluid} ${alignedInner} { max-width: calc(${newval}% + 15px); }`;

@@ -52,7 +52,7 @@ class TestNevePageCoverWidth extends WP_UnitTestCase {
 	 * @return string
 	 */
 	private static function contained( int $percent ): string {
-		return 'calc(var(--container) * ' . $percent . ' / 100 - 30px)';
+		return 'calc(min(var(--container), 100vw) * ' . $percent . ' / 100 - 30px)';
 	}
 
 	/**
