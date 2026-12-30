@@ -929,6 +929,7 @@ window.addEventListener('load', function () {
 				cssProp: 'max-width',
 				unit: 'px',
 				styleClass: 'container-width-css',
+				cssVar: '--container',
 			},
 		},
 		rangesPreview() {
@@ -950,6 +951,15 @@ window.addEventListener('load', function () {
 							styleClass: args.styleClass,
 						};
 						$.neveCustomizeUtilities.setLiveCss(settings, values);
+						$.neveCustomizeUtilities.setLiveCss(
+							{
+								...settings,
+								selectors: ':root',
+								cssProperty: args.cssVar,
+								styleClass: `${args.styleClass}-var`,
+							},
+							values
+						);
 					});
 				});
 			});
@@ -984,16 +994,28 @@ if (
 			this.contentWidthsPreview();
 			this.containersLivePreview();
 		},
+		// Containers of full-width and wide blocks, by content column.
+		alignedContainers: {
+			'.archive-container .nv-index-posts': {
+				contained: 'body .container.archive-container .nv-index-posts',
+				fluidColumn:
+					'body .container-fluid.archive-container .nv-index-posts',
+			},
+			'.single-post-container .nv-single-post-wrap': {
+				contained: '.single-post-container',
+				fluid: '.container-fluid.single-post-container',
+			},
+		},
 		contentWidths: {
 			neve_sitewide_content_width: {
 				content: '.neve-main > .container .col',
 				sidebar: '.nv-sidebar-wrap',
+				contained: 'body',
+				fluid: '.container-fluid',
 			},
 			neve_blog_archive_content_width: {
 				content: '.archive-container .nv-index-posts',
 				sidebar: '.archive-container .nv-sidebar-wrap',
-				contained: 'body .container.archive-container',
-				fluid: 'body:not(.nv-sidebar-left):not(.nv-sidebar-right) .container-fluid.archive-container',
 			},
 			neve_single_post_content_width: {
 				content: '.single-post-container .nv-single-post-wrap',
@@ -1004,11 +1026,14 @@ if (
 				sidebar:
 					'.archive.woocommerce .shop-container .nv-sidebar-wrap',
 				contained: '.archive.woocommerce .container.shop-container',
-				fluid: '.archive.woocommerce:not(.nv-sidebar-left):not(.nv-sidebar-right) .container-fluid.shop-container',
+				fluidColumn:
+					'.archive.woocommerce .container-fluid.shop-container',
 			},
 			neve_single_product_content_width: {
 				content: '.single-product .shop-container .nv-shop.col',
 				sidebar: '.single-product .shop-container .nv-sidebar-wrap',
+				contained: '.single-product',
+				fluid: '.single-product .container-fluid',
 			},
 			neve_other_pages_content_width: {
 				content:
@@ -1016,7 +1041,7 @@ if (
 				sidebar:
 					'body:not(.single):not(.archive):not(.blog):not(.search):not(.error404) .nv-sidebar-wrap, body.post-type-archive-course .nv-sidebar-wrap, body.post-type-archive-llms_membership .nv-sidebar-wrap',
 				contained:
-					':is(.container.single-page-container, .container.lms-container)',
+					':is(.container.single-page-container, :is(body.post-type-archive-course, body.post-type-archive-llms_membership) .neve-main > .container.lms-container)',
 			},
 			...dynamicContentWidths,
 		},
@@ -1058,15 +1083,18 @@ if (
 
 						const alignedInner =
 							':is(.alignfull, .alignwide) > [class*="__inner-container"]';
-						if (args.contained) {
-							style += `${
-								args.contained
-							} ${alignedInner} { max-width: calc(${
-								newval / 100
-							} * var(--container) - 30px); }`;
+						const { contained, fluid, fluidColumn } = {
+							...self.alignedContainers[args.content],
+							...args,
+						};
+						if (contained) {
+							style += `${contained} ${alignedInner} { max-width: calc(var(--container) * ${newval} / 100 - 30px); }`;
 						}
-						if (args.fluid) {
-							style += `${args.fluid} ${alignedInner} { max-width: calc(${newval}% + 15px); }`;
+						if (fluid) {
+							style += `${fluid} ${alignedInner} { max-width: calc(${newval}% + 15px); }`;
+						}
+						if (fluidColumn) {
+							style += `${fluidColumn} ${alignedInner} { max-width: calc((100vw + 30px) * ${newval} / 100 - 30px); }`;
 						}
 
 						style += '}';
