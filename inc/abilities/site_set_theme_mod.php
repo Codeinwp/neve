@@ -190,10 +190,13 @@ class Site_Set_Theme_Mod extends Abstract_Ability {
 			set_theme_mod( $key, $value );
 		}
 
+		$saved = get_theme_mod( $key );
+
 		return array(
 			'success' => true,
 			'key'     => $key,
-			'value'   => get_theme_mod( $key ),
+			// Neve's own keys hold no lists; a key added by a filter may.
+			'value'   => in_array( $key, self::ALLOWLIST, true ) ? self::empty_maps_to_objects( $saved ) : $saved,
 		);
 	}
 

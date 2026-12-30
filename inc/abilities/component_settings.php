@@ -147,7 +147,7 @@ class Component_Settings {
 			return null;
 		}
 
-		return self::for_reply( $setting, get_theme_mod( $setting['id'] ) );
+		return self::to_json_value( $setting, get_theme_mod( $setting['id'] ) );
 	}
 
 	/**
@@ -261,6 +261,22 @@ class Component_Settings {
 		}
 
 		return $value;
+	}
+
+	/**
+	 * A value as it goes into a reply: as for_reply() gives it, with empty maps as objects. A setting whose default is a list, such as a repeater, is left as it is.
+	 *
+	 * @param array<string, mixed> $setting A catalogue entry.
+	 * @param mixed                $value   Stored value.
+	 * @phpstan-param Setting $setting
+	 * @return mixed
+	 */
+	public static function to_json_value( array $setting, $value ) {
+		$value   = self::for_reply( $setting, $value );
+		$default = is_string( $setting['default'] ) ? json_decode( $setting['default'], true ) : $setting['default'];
+		$is_list = is_array( $default ) && array_values( $default ) === $default;
+
+		return 'object' === $setting['kind'] && ! $is_list ? Abstract_Ability::empty_maps_to_objects( $value ) : $value;
 	}
 
 	/**

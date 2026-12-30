@@ -355,7 +355,7 @@ trait Builder_Configure {
 						'components.' . $component . '.' . $key
 					);
 				}
-				$saved[ $component ][ $key ] = Component_Settings::for_reply( $setting, $prepared['value'] );
+				$saved[ $component ][ $key ] = Component_Settings::to_json_value( $setting, $prepared['value'] );
 			}
 
 			if ( ! empty( $settings ) && ! $this->is_placed( $layout, $component ) ) {

@@ -162,6 +162,25 @@ abstract class Abstract_Ability {
 	}
 
 	/**
+	 * Turn the empty arrays in a value into objects. Only for values whose arrays are all maps down to the given depth.
+	 *
+	 * @param mixed $value The value.
+	 * @param int   $depth Levels of maps, the value itself included.
+	 * @return mixed
+	 */
+	public static function empty_maps_to_objects( $value, int $depth = PHP_INT_MAX ) {
+		if ( ! is_array( $value ) || 0 === $depth ) {
+			return $value;
+		}
+
+		foreach ( $value as $key => $item ) {
+			$value[ $key ] = self::empty_maps_to_objects( $item, $depth - 1 );
+		}
+
+		return array() === $value ? new \stdClass() : $value;
+	}
+
+	/**
 	 * Turn the maps a schema declares into objects where JSON would encode them as arrays, e.g. when empty.
 	 *
 	 * @param array<mixed> $values Values to prepare.

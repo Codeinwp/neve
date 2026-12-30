@@ -7,9 +7,13 @@
 
 use HFG\Core\Builder\Abstract_Builder;
 use HFG\Main;
+use Neve\Abilities\Appearance_Update;
+use Neve\Abilities\Component_Settings;
 use Neve\Abilities\Footer_Configure;
 use Neve\Abilities\Header_Configure;
+use Neve\Abilities\Header_List_Components;
 use Neve\Abilities\Site_Get_State;
+use Neve\Abilities\Site_Set_Theme_Mod;
 use Neve\Core\Settings\Mods;
 
 /**
@@ -221,6 +225,142 @@ class TestNeveAbilityEmptyMaps extends WP_UnitTestCase {
 
 		$this->assertEquals( new stdClass(), $reply->layout_summary->rows );
 		$this->assertSame( array(), $reply->warnings );
+	}
+
+	/**
+	 * A filter on a builder section sees arrays, and what it returns is converted.
+	 */
+	public function test_a_section_filter_sees_an_empty_row_as_an_array(): void {
+		$this->seed_layout( 'header', array( 'desktop' => array( 'top' => array( 'left' => array() ) ) ) );
+
+		$seen = null;
+		add_filter(
+			'neve_ability_site_state_section',
+			function ( array $data ) use ( &$seen ): array {
+				$seen = $data['rows']['desktop']['top'];
+
+				$data['rows']['desktop']['main'] = array( 'left' => array() );
+
+				return $data;
+			}
+		);
+		$rows = $this->state( 'header' )->header->rows;
+
+		$this->assertSame( array(), $seen );
+		$this->assertEquals( new stdClass(), $rows->desktop->top );
+		$this->assertSame( array(), $rows->desktop->main->left );
+	}
+
+	/**
+	 * An empty map inside a saved typeface is an object.
+	 */
+	public function test_an_empty_map_inside_a_typeface_is_an_object(): void {
+		( new Appearance_Update() )->execute(
+			array(
+				'typography' => array(
+					'element' => array(
+						'target'     => 'body',
+						'fontWeight' => '400',
+						'lineHeight' => array(),
+					),
+				),
+			)
+		);
+
+		$this->assertEquals(
+			(object) array(
+				'fontWeight' => '400',
+				'lineHeight' => new stdClass(),
+			),
+			$this->state( 'typography' )->typography->body_typeface
+		);
+	}
+
+	/**
+	 * A blog element order without elements is a list.
+	 */
+	public function test_an_empty_order_stays_a_list(): void {
+		set_theme_mod( 'neve_layout_blog_order_probe', '[]' );
+		add_filter(
+			'neve_ability_display_fields',
+			function ( array $fields, string $group ): array {
+				return 'blog' === $group ? array(
+					'order' => array(
+						'mod'  => 'neve_layout_blog_order_probe',
+						'type' => 'order',
+					),
+				) : $fields;
+			},
+			10,
+			2
+		);
+
+		$this->assertSame( array(), $this->state( 'blog' )->blog->order );
+	}
+
+	/**
+	 * header-configure and header-list-components give an empty object setting as an object.
+	 */
+	public function test_an_empty_object_setting_is_an_object(): void {
+		$this->seed_layout( 'header', array( 'desktop' => array( 'main' => array( 'left' => array( array( 'id' => 'button_base' ) ) ) ) ) );
+
+		$configured = ( new Header_Configure() )->execute(
+			array(
+				'components' => array(
+					array(
+						'component' => 'button_base',
+						'settings'  => array( 'style_setting' => array() ),
+					),
+				),
+			)
+		);
+		$listed     = ( new Header_List_Components() )->execute(
+			array(
+				'builder'   => 'header',
+				'component' => 'button_base',
+			)
+		);
+		$values     = array_column( $listed['components'][0]['settings'], 'value', 'key' );
+
+		$this->assertSame( '{}', wp_json_encode( $configured['components']['button_base']['style_setting'] ) );
+		$this->assertSame( '{}', wp_json_encode( $values['style_setting'] ) );
+	}
+
+	/**
+	 * A setting whose default is a list keeps an empty list.
+	 */
+	public function test_an_empty_list_setting_stays_a_list(): void {
+		$setting = array_merge(
+			Component_Settings::catalogue( 'button_base' )['style_setting'],
+			array( 'default' => '[{"title":"One"}]' )
+		);
+
+		$this->assertSame( array(), Component_Settings::to_json_value( $setting, '[]' ) );
+	}
+
+	/**
+	 * site-set-theme-mod gives an empty map as an object, and leaves a key a filter added as it is.
+	 */
+	public function test_an_empty_theme_mod_map_is_an_object(): void {
+		add_filter(
+			'neve_abilities_theme_mod_allowlist',
+			function ( array $keys ): array {
+				return array_merge( $keys, array( 'custom_list' ) );
+			}
+		);
+
+		foreach ( array( 'neve_form_fields_padding' => '{}', 'custom_list' => '[]' ) as $key => $expected ) {
+			$reply = ( new Site_Set_Theme_Mod() )->execute(
+				array(
+					'action' => 'set',
+					'key'    => $key,
+					'value'  => array(),
+				)
+			);
+
+			$this->assertTrue( $reply['success'] );
+			$this->assertSame( $expected, wp_json_encode( $reply['value'] ) );
+		}
 	}
 
 	/**

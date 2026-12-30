@@ -31,6 +31,20 @@ class Site_Get_State extends Abstract_Ability {
 	const ALL_SECTIONS = array( 'colors', 'typography', 'layout', 'buttons', 'menus', 'performance', 'modules', 'license', 'integrations', 'header', 'footer', 'blog', 'single', 'shop' );
 
 	/**
+	 * Fields that hold only maps, by section, with the levels of maps they have. Builder rows end in lists of component ids.
+	 */
+	const MAP_FIELDS = array(
+		'colors'     => array( 'colors' => PHP_INT_MAX ),
+		'typography' => array( 'body_typeface' => PHP_INT_MAX ),
+		'buttons'    => array(
+			'primary'   => PHP_INT_MAX,
+			'secondary' => PHP_INT_MAX,
+		),
+		'header'     => array( 'rows' => 3 ),
+		'footer'     => array( 'rows' => 3 ),
+	);
+
+	/**
 	 * Menu locations registered by the theme.
 	 */
 	const MENU_LOCATIONS = array( 'primary', 'footer', 'top-bar' );
@@ -136,10 +150,31 @@ class Site_Get_State extends Abstract_Ability {
 			 * @param array<mixed>  $data    The section data.
 			 * @param string $section The section name.
 			 */
-			$state[ $section ] = (array) apply_filters( 'neve_ability_site_state_section', $this->$method(), $section );
+			$data = (array) apply_filters( 'neve_ability_site_state_section', $this->$method(), $section );
+
+			$state[ $section ] = $this->prepare_section( $section, $data );
 		}
 
 		return $state;
+	}
+
+	/**
+	 * Make the empty maps of a section objects, at any level.
+	 *
+	 * @param string       $section The section name.
+	 * @param array<mixed> $data    The section data, after its filter.
+	 * @return array<mixed>
+	 */
+	private function prepare_section( string $section, array $data ): array {
+		$fields = isset( self::MAP_FIELDS[ $section ] ) ? self::MAP_FIELDS[ $section ] : array();
+
+		foreach ( $fields as $field => $depth ) {
+			if ( isset( $data[ $field ] ) ) {
+				$data[ $field ] = self::empty_maps_to_objects( $data[ $field ], $depth );
+			}
+		}
+
+		return $data;
 	}
 
 	/**
@@ -413,7 +448,7 @@ class Site_Get_State extends Abstract_Ability {
 	 * Pluck component ids from a row (slotted or flat).
 	 *
 	 * @param array<mixed> $slots The row data.
-	 * @return array<mixed>|\stdClass An object when the row has slots but no components, so its JSON type matches a filled row's.
+	 * @return array<mixed>
 	 */
 	private function ids_in_row( array $slots ) {
 		$ids = array();
@@ -438,7 +473,7 @@ class Site_Get_State extends Abstract_Ability {
 			}
 		}
 
-		return empty( $ids ) ? new \stdClass() : $ids;
+		return $ids;
 	}
 
 	/**
