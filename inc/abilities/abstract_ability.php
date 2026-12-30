@@ -156,7 +156,31 @@ abstract class Abstract_Ability {
 			$input = array();
 		}
 
-		return $this->run( $input );
+		$result = $this->run( $input );
+
+		return is_array( $result ) ? $this->prepare_properties( $result, $this->get_output_schema() ) : $result;
+	}
+
+	/**
+	 * Turn the maps a schema declares into objects where JSON would encode them as arrays, e.g. when empty.
+	 *
+	 * @param array<mixed> $values Values to prepare.
+	 * @param array<mixed> $schema Their JSON schema.
+	 * @return array<mixed>
+	 */
+	private function prepare_properties( array $values, array $schema ): array {
+		$properties = isset( $schema['properties'] ) ? $schema['properties'] : array();
+
+		foreach ( $properties as $name => $property ) {
+			if ( ! isset( $values[ $name ], $property['type'] ) || 'object' !== $property['type'] || ! is_array( $values[ $name ] ) ) {
+				continue;
+			}
+
+			$value           = $this->prepare_properties( $values[ $name ], $property );
+			$values[ $name ] = array_values( $value ) === $value ? (object) $value : $value;
+		}
+
+		return $values;
 	}
 
 	/**

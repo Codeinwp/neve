@@ -90,9 +90,24 @@ class Site_Get_State extends Abstract_Ability {
 	 * {@inheritDoc}
 	 */
 	protected function get_output_schema() {
-		return array(
+		$map      = array(
 			'type'                 => 'object',
 			'additionalProperties' => true,
+		);
+		$with     = function ( array $keys, array $schema ) use ( $map ): array {
+			return array_merge( $map, array( 'properties' => array_fill_keys( $keys, $schema ) ) );
+		};
+		$sections = array(
+			'colors'     => $with( array( 'colors' ), $map ),
+			'typography' => $with( array( 'body_typeface' ), $map ),
+			'buttons'    => $with( array( 'primary', 'secondary' ), $with( array( 'padding', 'typeface', 'appearance' ), $map ) ),
+			'header'     => $with( array( 'rows' ), $map ),
+			'footer'     => $with( array( 'rows' ), $map ),
+		);
+
+		return array_merge(
+			$map,
+			array( 'properties' => array_merge( array_fill_keys( self::ALL_SECTIONS, $map ), $sections ) )
 		);
 	}
 
@@ -398,7 +413,7 @@ class Site_Get_State extends Abstract_Ability {
 	 * Pluck component ids from a row (slotted or flat).
 	 *
 	 * @param array<mixed> $slots The row data.
-	 * @return array<mixed>
+	 * @return array<mixed>|\stdClass An object when the row has slots but no components, so its JSON type matches a filled row's.
 	 */
 	private function ids_in_row( array $slots ) {
 		$ids = array();
@@ -423,7 +438,7 @@ class Site_Get_State extends Abstract_Ability {
 			}
 		}
 
-		return $ids;
+		return empty( $ids ) ? new \stdClass() : $ids;
 	}
 
 	/**
