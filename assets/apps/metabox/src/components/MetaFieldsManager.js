@@ -205,10 +205,10 @@ class MetaFieldsManager extends Component {
 				) + 'px';
 		}
 
-		const css =
-			'.wp-block:not([data-align="full"]) { max-width: ' +
-			('on' === isCustomContentWidth ? blocKWidth : blockWidthDefault) +
-			'; }';
+		const blockWidth =
+			'on' === isCustomContentWidth ? blocKWidth : blockWidthDefault;
+		const css = `.wp-block:not([data-align="full"]) { max-width: ${blockWidth}; }
+			.wp-block[data-align="wide"] { max-width: max(70vw, ${blockWidth}); }`;
 
 		this.addCSSToHead(css);
 	}
