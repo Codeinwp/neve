@@ -1007,10 +1007,10 @@ if (
 		},
 		contentWidths: {
 			neve_sitewide_content_width: {
-				content: '.neve-main > .container .col',
+				content: '.neve-main > :is(.container, .container-fluid) .col',
 				sidebar: '.nv-sidebar-wrap',
-				contained: 'body',
-				fluid: '.container-fluid',
+				contained: '.neve-main .container .col',
+				fluid: '.neve-main .container-fluid .col',
 			},
 			neve_blog_archive_content_width: {
 				content: '.archive-container .nv-index-posts',
