@@ -1,5 +1,5 @@
 import { test, expect, Locator } from '@playwright/test';
-import { clearWelcome } from '../../utils';
+import { clearWelcome, setCustomizeSettings } from '../../utils';
 
 test('keeps wide blocks at least as wide as normal blocks in the editor', async ({
 	page,
@@ -37,4 +37,34 @@ test('keeps wide blocks at least as wide as normal blocks in the editor', async 
 	await page.getByLabel('Custom Content Width (%)').check();
 	await expect(normal).toHaveCSS('max-width', '819px');
 	expect(await getMaxWidth(wide)).toBeGreaterThan(819);
+});
+
+test('ignores the pages width in the editor of a full-width page', async ({
+	page,
+	request,
+	baseURL,
+}) => {
+	await setCustomizeSettings(
+		'editorFluidPage',
+		{
+			neve_default_container_style: 'full-width',
+			neve_other_pages_content_width: 70,
+		},
+		{ request, baseURL }
+	);
+	await page.goto(
+		'wp-admin/post-new.php?post_type=page&test_name=editorFluidPage'
+	);
+	await clearWelcome(page);
+	const title = page
+		.frameLocator('iframe[name="editor-canvas"]')
+		.locator('h1.editor-post-title');
+	await title.waitFor();
+	await expect(title).toHaveCSS('max-width', '100%');
+
+	// The options panel prints its own width rules.
+	await page.getByRole('button', { name: 'Neve Options' }).click();
+	await page.getByLabel('Disable Title').check();
+	await expect(title).toHaveCSS('opacity', '0.5');
+	await expect(title).toHaveCSS('max-width', '100%');
 });

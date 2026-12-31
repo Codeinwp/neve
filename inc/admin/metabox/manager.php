@@ -411,9 +411,10 @@ final class Manager {
 			array(
 				'actions'                 => array(
 					'neve_meta_content_width' => array(
-						'container' => $container,
-						'editor'    => $editor_width,
-						'content'   => $this->get_post_type_content_width( $post_type ),
+						'container'        => $container,
+						'editor'           => $editor_width,
+						'content'          => $this->get_post_type_content_width( $post_type, 'contained' ),
+						'contentFullWidth' => $this->get_post_type_content_width( $post_type, 'full-width' ),
 					),
 				),
 				'elementsDefaultOrder'    => $post_elements_default_order,

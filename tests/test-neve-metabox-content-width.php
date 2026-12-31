@@ -76,6 +76,9 @@ class TestNeveMetaboxContentWidth extends WP_UnitTestCase {
 		$post      = $this->previous_post;
 		$post_type = $this->previous_post_type;
 
+		remove_theme_mod( 'neve_other_pages_content_width' );
+		remove_theme_mod( 'neve_sitewide_content_width' );
+		remove_theme_mod( 'neve_advanced_layout_options' );
 		Mods::$no_cache = $this->previous_no_cache;
 
 		wp_deregister_style( 'neve-gutenberg-style' );
@@ -217,6 +220,42 @@ class TestNeveMetaboxContentWidth extends WP_UnitTestCase {
 		$post      = self::factory()->post->create_and_get( array( 'post_type' => $type ) );
 		$post_type = $type;
 		update_post_meta( $post->ID, Metabox_Settings::CONTAINER, $container );
+
+		$this->assertStringContainsString( "max-width: $expected;", $this->get_editor_styles() );
+	}
+
+	/**
+	 * Editor widths of pages in a full-width container.
+	 *
+	 * @return array<string, array{0: array<string, bool|int>, 1: string}>
+	 */
+	public function data_full_width_page(): array {
+		return array(
+			'pages width'       => array( array( 'neve_other_pages_content_width' => 70 ), '100%' ),
+			'sitewide width'    => array(
+				array(
+					'neve_advanced_layout_options' => false,
+					'neve_sitewide_content_width'  => 60,
+				),
+				'60%',
+			),
+			'no sitewide width' => array( array( 'neve_advanced_layout_options' => false ), '100%' ),
+		);
+	}
+
+	/**
+	 * The editor only narrows a full-width page when the front end does.
+	 *
+	 * @dataProvider data_full_width_page
+	 *
+	 * @param array<string, bool|int> $theme_mods the theme mods to set.
+	 * @param string                  $expected   the width of normal blocks.
+	 */
+	public function test_full_width_page_matches_the_front_end( array $theme_mods, string $expected ): void {
+		foreach ( $theme_mods as $theme_mod => $value ) {
+			set_theme_mod( $theme_mod, $value );
+		}
+		update_post_meta( $this->page_id, Metabox_Settings::CONTAINER, 'full-width' );
 
 		$this->assertStringContainsString( "max-width: $expected;", $this->get_editor_styles() );
 	}

@@ -189,7 +189,9 @@ class MetaFieldsManager extends Component {
 
 		const contentWidth = this.props.metaValue('neve_meta_content_width');
 		const contentWidthDefault =
-			metaSidebar.actions.neve_meta_content_width.content;
+			'contained' === containerType
+				? metaSidebar.actions.neve_meta_content_width.content
+				: metaSidebar.actions.neve_meta_content_width.contentFullWidth;
 		let blockWidthDefault = contentWidthDefault + '%';
 		let blocKWidth = contentWidth + '%';
 		if ('contained' === containerType) {

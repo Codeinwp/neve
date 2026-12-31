@@ -61,20 +61,34 @@ trait Layout {
 	}
 
 	/**
-	 * Get the Customizer content width that the front end uses for a post type.
+	 * Get the width of the front-end content column for a post type.
 	 *
-	 * @param string $post_type the post type.
+	 * @param string $post_type the post type, empty when nothing is edited.
+	 * @param string $container the container style.
 	 *
 	 * @return int Width in percent.
 	 */
-	private function get_post_type_content_width( string $post_type ): int {
-		$theme_mod = $post_type === 'page' ? Config::MODS_OTHERS_CONTENT_WIDTH : 'neve_single_' . $post_type . '_' . Config::MODS_CONTENT_WIDTH;
+	private function get_post_type_content_width( string $post_type, string $container ): int {
+		$is_advanced = (bool) Mods::get( Config::MODS_ADVANCED_LAYOUT_OPTIONS, true );
+		$is_fluid    = $container !== 'contained';
 
-		if ( ! Mods::get( Config::MODS_ADVANCED_LAYOUT_OPTIONS, true ) ) {
-			$theme_mod = Config::MODS_SITEWIDE_CONTENT_WIDTH;
+		// The pages setting only applies to contained pages.
+		if ( $is_advanced && $is_fluid && $post_type === 'page' ) {
+			return 100;
 		}
 
-		return (int) Mods::get( $theme_mod, $this->sidebar_layout_width_default( $theme_mod ) );
+		$theme_mod = Config::MODS_SITEWIDE_CONTENT_WIDTH;
+		if ( $is_advanced ) {
+			$theme_mod = $post_type === 'page' ? Config::MODS_OTHERS_CONTENT_WIDTH : 'neve_single_' . $post_type . '_' . Config::MODS_CONTENT_WIDTH;
+		}
+
+		$default = $this->sidebar_layout_width_default( $theme_mod );
+		// In a full-width container, only posts and products have a default width.
+		if ( $is_fluid && ! ( $is_advanced && in_array( $post_type, [ 'post', 'product' ], true ) ) ) {
+			$default = 100;
+		}
+
+		return (int) Mods::get( $theme_mod, $default );
 	}
 
 	/**
