@@ -59,6 +59,7 @@ class Header_List_Components extends Abstract_Ability {
 	protected function get_input_schema() {
 		return array(
 			'type'       => 'object',
+			'default'    => array(),
 			'properties' => array(
 				'builder'   => array(
 					'type'        => 'string',
@@ -147,7 +148,7 @@ class Header_List_Components extends Abstract_Ability {
 			return $this->invalid_value( 'builder', 'invalid_builder' );
 		}
 
-		$layout = $builder->get_layout_data();
+		$layout = $builder->refresh_layout_data();
 		$placed = $this->collect_placements( $layout );
 
 		$rows = array();

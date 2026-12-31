@@ -31,6 +31,22 @@ class Site_Get_State extends Abstract_Ability {
 	const ALL_SECTIONS = array( 'colors', 'typography', 'layout', 'buttons', 'menus', 'performance', 'modules', 'license', 'integrations', 'header', 'footer', 'blog', 'single', 'shop' );
 
 	/**
+	 * Fields that hold only maps, by section, with the levels of maps they have. Builder rows end in lists of component ids.
+	 *
+	 * @var array<string, array<string, int>>
+	 */
+	const MAP_FIELDS = array(
+		'colors'     => array( 'colors' => PHP_INT_MAX ),
+		'typography' => array( 'body_typeface' => PHP_INT_MAX ),
+		'buttons'    => array(
+			'primary'   => PHP_INT_MAX,
+			'secondary' => PHP_INT_MAX,
+		),
+		'header'     => array( 'rows' => 3 ),
+		'footer'     => array( 'rows' => 3 ),
+	);
+
+	/**
 	 * Menu locations registered by the theme.
 	 */
 	const MENU_LOCATIONS = array( 'primary', 'footer', 'top-bar' );
@@ -69,6 +85,7 @@ class Site_Get_State extends Abstract_Ability {
 	protected function get_input_schema() {
 		return array(
 			'type'       => 'object',
+			'default'    => array(),
 			'properties' => array(
 				'sections' => array(
 					'type'        => 'array',
@@ -90,9 +107,24 @@ class Site_Get_State extends Abstract_Ability {
 	 * {@inheritDoc}
 	 */
 	protected function get_output_schema() {
-		return array(
+		$map      = array(
 			'type'                 => 'object',
 			'additionalProperties' => true,
+		);
+		$with     = function ( array $keys, array $schema ) use ( $map ): array {
+			return array_merge( $map, array( 'properties' => array_fill_keys( $keys, $schema ) ) );
+		};
+		$sections = array(
+			'colors'     => $with( array( 'colors' ), $map ),
+			'typography' => $with( array( 'body_typeface' ), $map ),
+			'buttons'    => $with( array( 'primary', 'secondary' ), $with( array( 'padding', 'typeface', 'appearance' ), $map ) ),
+			'header'     => $with( array( 'rows' ), $map ),
+			'footer'     => $with( array( 'rows' ), $map ),
+		);
+
+		return array_merge(
+			$map,
+			array( 'properties' => array_merge( array_fill_keys( self::ALL_SECTIONS, $map ), $sections ) )
 		);
 	}
 
@@ -118,13 +150,37 @@ class Site_Get_State extends Abstract_Ability {
 			 * Neve Pro uses this to fill the modules / license sections and to
 			 * add its own settings to the shared sections.
 			 *
+			 * Declare an added field that holds a map with the
+			 * `neve_ability_output_schema` filter, so it is an object when empty.
+			 *
 			 * @param array<mixed>  $data    The section data.
 			 * @param string $section The section name.
 			 */
-			$state[ $section ] = (array) apply_filters( 'neve_ability_site_state_section', $this->$method(), $section );
+			$data = (array) apply_filters( 'neve_ability_site_state_section', $this->$method(), $section );
+
+			$state[ $section ] = $this->prepare_section( $section, $data );
 		}
 
 		return $state;
+	}
+
+	/**
+	 * Make the empty maps of a section objects, at any level.
+	 *
+	 * @param string       $section The section name.
+	 * @param array<mixed> $data    The section data, after its filter.
+	 * @return array<mixed>
+	 */
+	private function prepare_section( string $section, array $data ): array {
+		$fields = isset( self::MAP_FIELDS[ $section ] ) ? self::MAP_FIELDS[ $section ] : array_fill_keys( Display_Fields::get_map_fields( $section ), PHP_INT_MAX );
+
+		foreach ( $fields as $field => $depth ) {
+			if ( isset( $data[ $field ] ) ) {
+				$data[ $field ] = self::empty_maps_to_objects( $data[ $field ], $depth );
+			}
+		}
+
+		return $data;
 	}
 
 	/**
@@ -171,7 +227,7 @@ class Site_Get_State extends Abstract_Ability {
 	 */
 	private function section_layout() {
 		return array(
-			'container_width' => $this->get_responsive_theme_mod( 'neve_container_width', 1170 ),
+			'container_width' => $this->get_container_width(),
 			'container_style' => get_theme_mod( 'neve_default_container_style', 'contained' ),
 			'sidebar_layout'  => get_theme_mod( 'neve_default_sidebar_layout', 'right' ),
 			'advanced_layout' => (bool) get_theme_mod( 'neve_advanced_layout_options', false ),
@@ -376,7 +432,7 @@ class Site_Get_State extends Abstract_Ability {
 			return array( 'rows' => array() );
 		}
 
-		$layout = $builder->get_layout_data();
+		$layout = $builder->refresh_layout_data();
 		$rows   = array();
 
 		foreach ( $layout as $device => $device_rows ) {

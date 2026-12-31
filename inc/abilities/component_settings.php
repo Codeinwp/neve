@@ -147,7 +147,7 @@ class Component_Settings {
 			return null;
 		}
 
-		return self::for_reply( $setting, get_theme_mod( $setting['id'] ) );
+		return self::to_json_value( $setting, get_theme_mod( $setting['id'] ) );
 	}
 
 	/**
@@ -158,7 +158,7 @@ class Component_Settings {
 	 * @param mixed                $sent    The value as sent.
 	 * @param array<string, mixed> $earlier Values earlier entries of the same call gave settings, by theme mod key; an object merges onto its own.
 	 * @phpstan-param Setting $setting
-	 * @return array{ok: bool, value?: mixed, adjusted?: bool} The value to store, and whether the theme changed what was sent; ok false when it is refused.
+	 * @return array{ok: false}|array{ok: true, value: mixed, adjusted: bool, changed: bool} The value to store, whether the theme changed what was sent, and whether storing it changes the current value; ok false when it is refused.
 	 */
 	public static function prepare( Abstract_Ability $ability, array $setting, $sent, array $earlier = array() ) {
 		$refused = array( 'ok' => false );
@@ -192,7 +192,8 @@ class Component_Settings {
 			return $refused;
 		}
 
-		$value = $sent;
+		$value   = $sent;
+		$current = null;
 		if ( 'object' === $setting['kind'] ) {
 			// An earlier entry of this call comes first: a dry run stores nothing, and Neve's request cache of theme mods
 			// (Mods::get()) does not see a write, so the stored value is read past it.
@@ -204,6 +205,7 @@ class Component_Settings {
 				return $refused;
 			}
 			// Only the keys sent change, as in neve/appearance-update.
+			$sent  = Abstract_Ability::without_empty_objects( $sent );
 			$value = self::merge( $sent, $current );
 			if ( $setting['json'] ) {
 				$value = wp_json_encode( $value );
@@ -215,10 +217,14 @@ class Component_Settings {
 			return $refused;
 		}
 
+		$saved = self::for_reply( $setting, $sanitized );
+
 		return array(
 			'ok'       => true,
 			'value'    => $sanitized,
-			'adjusted' => ! self::keeps( $sent, self::for_reply( $setting, $sanitized ) ),
+			'adjusted' => ! self::keeps( $sent, $saved ),
+			// A partial object is merged onto the defaults, so saving it unchanged would pin them.
+			'changed'  => null === $current || ! self::keeps( $saved, $current ),
 		);
 	}
 
@@ -261,6 +267,65 @@ class Component_Settings {
 		}
 
 		return $value;
+	}
+
+	/**
+	 * A value as it goes into a reply: as for_reply() gives it, with empty maps as objects. A setting whose default is a list, such as a repeater, holds no map unless the filter says so.
+	 *
+	 * @param array<string, mixed> $setting A catalogue entry.
+	 * @param mixed                $value   Stored value.
+	 * @phpstan-param Setting $setting
+	 * @return mixed
+	 */
+	public static function to_json_value( array $setting, $value ) {
+		$value = self::for_reply( $setting, $value );
+
+		return self::filter_is_map( $setting['id'], 'object' === $setting['kind'] && ! self::is_list( $setting['default'] ) ) ? Abstract_Ability::empty_maps_to_objects( $value ) : $value;
+	}
+
+	/**
+	 * Whether a theme mod holds a map, so its empty value is a JSON object.
+	 *
+	 * @param string $id       Theme mod key.
+	 * @param bool   $fallback The answer for a key that is not a registered component setting.
+	 * @return bool
+	 */
+	public static function holds_map( string $id, bool $fallback ): bool {
+		$args   = SettingsManager::get_instance()->get_setting( $id );
+		$is_map = is_array( $args ) && self::holds_a_value( $args )
+			? 'object' === self::kind( $args ) && ! self::is_list( isset( $args['default'] ) ? $args['default'] : null )
+			: $fallback;
+
+		return self::filter_is_map( $id, $is_map );
+	}
+
+	/**
+	 * Let extensions declare what a theme mod holds.
+	 *
+	 * @param string $id     Theme mod key.
+	 * @param bool   $is_map Whether it holds a map, as far as Neve knows.
+	 * @return bool
+	 */
+	private static function filter_is_map( string $id, bool $is_map ): bool {
+		/**
+		 * Filters whether a theme_mod holds a map. An empty map is sent as a JSON object, an empty list as an array.
+		 *
+		 * @param bool   $is_map Whether it holds a map. False for a key Neve does not know.
+		 * @param string $id     Theme mod key.
+		 */
+		return (bool) apply_filters( 'neve_ability_theme_mod_is_map', $is_map, $id );
+	}
+
+	/**
+	 * Whether a default is a list, as an array or in JSON.
+	 *
+	 * @param mixed $value The default.
+	 * @return bool
+	 */
+	private static function is_list( $value ): bool {
+		$value = is_string( $value ) ? json_decode( $value, true ) : $value;
+
+		return is_array( $value ) && array_values( $value ) === $value;
 	}
 
 	/**
