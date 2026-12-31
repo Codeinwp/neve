@@ -158,7 +158,7 @@ class Component_Settings {
 	 * @param mixed                $sent    The value as sent.
 	 * @param array<string, mixed> $earlier Values earlier entries of the same call gave settings, by theme mod key; an object merges onto its own.
 	 * @phpstan-param Setting $setting
-	 * @return array{ok: bool, value?: mixed, adjusted?: bool} The value to store, and whether the theme changed what was sent; ok false when it is refused.
+	 * @return array{ok: false}|array{ok: true, value: mixed, adjusted: bool, changed: bool} The value to store, whether the theme changed what was sent, and whether storing it changes the current value; ok false when it is refused.
 	 */
 	public static function prepare( Abstract_Ability $ability, array $setting, $sent, array $earlier = array() ) {
 		$refused = array( 'ok' => false );
@@ -192,7 +192,8 @@ class Component_Settings {
 			return $refused;
 		}
 
-		$value = $sent;
+		$value   = $sent;
+		$current = null;
 		if ( 'object' === $setting['kind'] ) {
 			// An earlier entry of this call comes first: a dry run stores nothing, and Neve's request cache of theme mods
 			// (Mods::get()) does not see a write, so the stored value is read past it.
@@ -204,6 +205,7 @@ class Component_Settings {
 				return $refused;
 			}
 			// Only the keys sent change, as in neve/appearance-update.
+			$sent  = Abstract_Ability::without_empty_objects( $sent );
 			$value = self::merge( $sent, $current );
 			if ( $setting['json'] ) {
 				$value = wp_json_encode( $value );
@@ -215,10 +217,14 @@ class Component_Settings {
 			return $refused;
 		}
 
+		$saved = self::for_reply( $setting, $sanitized );
+
 		return array(
 			'ok'       => true,
 			'value'    => $sanitized,
-			'adjusted' => ! self::keeps( $sent, self::for_reply( $setting, $sanitized ) ),
+			'adjusted' => ! self::keeps( $sent, $saved ),
+			// A partial object is merged onto the defaults, so saving it unchanged would pin them.
+			'changed'  => null === $current || ! self::keeps( $saved, $current ),
 		);
 	}
 

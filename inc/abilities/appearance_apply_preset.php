@@ -111,6 +111,7 @@ class Appearance_Apply_Preset extends Abstract_Ability {
 	protected function get_input_schema() {
 		return array(
 			'type'       => 'object',
+			'default'    => array(),
 			'properties' => array(
 				'font_pair'     => array(
 					'type'        => 'string',
