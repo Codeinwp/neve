@@ -366,6 +366,11 @@ class Frontend extends Generator {
 	 * TODO: Better exclude classes when Woo is not present, i.e shop-sidebar class is added even when Woo is not used.
 	 */
 	public function setup_layout_subscribers() {
+		// Any container limits its blocks; the column rules below narrow this further.
+		$this->add_fixed_aligned_inner_width( '.container', $this->get_contained_max_width( 100 ) );
+		// The stylesheet removes the container limit in full-width builder rows.
+		$this->add_fixed_aligned_inner_width( '.layout-fullwidth .container', 'max-width:none' );
+
 		$is_advanced_on = Mods::get( Config::MODS_ADVANCED_LAYOUT_OPTIONS, true );
 		if ( ! $is_advanced_on ) {
 
@@ -390,10 +395,15 @@ class Frontend extends Generator {
 					},
 				],
 			];
-			$this->_subscribers['.container-fluid .alignfull > [class*="__inner-container"], .container-fluid .alignwide > [class*="__inner-container"]'] = [
-				Config::CSS_PROP_MAX_WIDTH => $this->get_fluid_inner_container_width_rule( Config::MODS_SITEWIDE_CONTENT_WIDTH, 70 ),
+			$this->add_fixed_aligned_inner_width( '.container-fluid', $this->get_fluid_max_width( 100 ) );
+			$this->_subscribers[ $this->get_aligned_inner_selector( [ '.neve-main .container .col' ] ) ] = [
+				Config::CSS_PROP_MAX_WIDTH => $this->get_inner_container_width_rule( Config::MODS_SITEWIDE_CONTENT_WIDTH, 70 ),
 			];
-			$this->_subscribers['.nv-sidebar-wrap, .nv-sidebar-wrap.shop-sidebar'] = [
+			// Without a stored width, only contained columns are narrowed by the stylesheet.
+			$this->_subscribers[ $this->get_aligned_inner_selector( [ '.neve-main .container-fluid .col' ] ) ] = [
+				Config::CSS_PROP_MAX_WIDTH => $this->get_fluid_inner_container_width_rule( Config::MODS_SITEWIDE_CONTENT_WIDTH, 100 ),
+			];
+			$this->_subscribers['.nv-sidebar-wrap, .nv-sidebar-wrap.shop-sidebar']                             = [
 				Config::CSS_PROP_MAX_WIDTH => [
 					Dynamic_Selector::META_KEY         => Config::MODS_SITEWIDE_CONTENT_WIDTH,
 					Dynamic_Selector::META_FILTER      => 'minus_100',
@@ -404,24 +414,6 @@ class Frontend extends Generator {
 
 			return;
 		}
-		// Any container limits its blocks; the column rules below narrow this further.
-		$this->_subscribers[ $this->get_aligned_inner_selector( [ '.container' ] ) ] = [
-			Config::CSS_PROP_MAX_WIDTH => [
-				Dynamic_Selector::META_KEY    => Config::MODS_CONTAINER_WIDTH,
-				Dynamic_Selector::META_FILTER => function ( $css_prop, $value, $meta, $device ) {
-					return $this->get_contained_max_width( 100 );
-				},
-			],
-		];
-		// The stylesheet removes the container limit in full-width builder rows.
-		$this->_subscribers[ $this->get_aligned_inner_selector( [ '.layout-fullwidth .container' ] ) ] = [
-			Config::CSS_PROP_MAX_WIDTH => [
-				Dynamic_Selector::META_KEY    => Config::MODS_CONTAINER_WIDTH,
-				Dynamic_Selector::META_FILTER => function ( $css_prop, $value, $meta, $device ) {
-					return 'max-width:none';
-				},
-			],
-		];
 		// Others content width.
 		$this->_subscribers['body:not(.single):not(.archive):not(.blog):not(.search):not(.error404) .neve-main > .container .col, body.post-type-archive-course .neve-main > .container .col, body.post-type-archive-llms_membership .neve-main > .container .col'] = [
 			Config::CSS_PROP_MAX_WIDTH => [
@@ -545,6 +537,25 @@ class Frontend extends Generator {
 				Dynamic_Selector::META_DEVICE_ONLY => Dynamic_Selector::DESKTOP,
 				Dynamic_Selector::META_FILTER      => 'minus_100',
 				Dynamic_Selector::META_SUFFIX      => '%',
+			],
+		];
+	}
+
+	/**
+	 * Set a width for the inner container of full-width and wide blocks that no setting changes.
+	 *
+	 * @param string $container   Selector of the container that holds the blocks.
+	 * @param string $declaration The max-width declaration.
+	 *
+	 * @return void
+	 */
+	private function add_fixed_aligned_inner_width( string $container, string $declaration ) {
+		$this->_subscribers[ $this->get_aligned_inner_selector( [ $container ] ) ] = [
+			Config::CSS_PROP_MAX_WIDTH => [
+				Dynamic_Selector::META_KEY    => Config::MODS_CONTAINER_WIDTH,
+				Dynamic_Selector::META_FILTER => function ( $css_prop, $value, $meta, $device ) use ( $declaration ) {
+					return $declaration;
+				},
 			],
 		];
 	}

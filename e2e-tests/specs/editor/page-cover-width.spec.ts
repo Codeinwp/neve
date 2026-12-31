@@ -268,6 +268,34 @@ test.describe('Aligned block content', () => {
 		});
 	}
 
+	for (const container of ['contained', 'full-width']) {
+		test(`follows the default column of a ${container} page with Advanced Layout off`, async ({
+			page,
+			request,
+			baseURL,
+		}) => {
+			const testName = `alignedSitewide-${container}`;
+			await setCustomizeSettings(
+				testName,
+				{ neve_advanced_layout_options: 0 },
+				{ request, baseURL }
+			);
+			const link = await createContent(
+				request,
+				'pages',
+				`Cover sitewide ${container}`,
+				CONTENT,
+				{ neve_meta_container: container }
+			);
+			await page.goto(`${link}?test_name=${testName}`);
+
+			expectSameBox(
+				await getBox(page, '.wp-block-cover.alignfull', INNER),
+				await getContentBox(page, '.nv-single-page-wrap')
+			);
+		});
+	}
+
 	test('stays wide in a full-width container', async ({ page, request }) => {
 		await page.goto(
 			await createContent(

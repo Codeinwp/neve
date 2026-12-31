@@ -90,17 +90,24 @@ test.describe('Aligned block content in the header', () => {
 		});
 	}
 
-	for (const layout of ['layout-full-contained', 'layout-fullwidth']) {
-		test(`follows a ${layout} header row`, async ({
-			page,
-			request,
-			baseURL,
-		}) => {
-			const testName = `alignedRow-${layout}`;
+	for (const [layout, advanced] of [
+		['layout-full-contained', 1],
+		['layout-full-contained', 0],
+		['layout-fullwidth', 1],
+		['layout-fullwidth', 0],
+	] as const) {
+		test(`follows a ${layout} header row with Advanced Layout ${
+			advanced ? 'on' : 'off'
+		}`, async ({ page, request, baseURL }) => {
+			const testName = `alignedRow-${layout}-${advanced}`;
 			await page.setViewportSize({ width: 1400, height: 900 });
 			await setCustomizeSettings(
 				testName,
-				{ ...HEADER_SETTINGS, hfg_header_layout_main_layout: layout },
+				{
+					...HEADER_SETTINGS,
+					hfg_header_layout_main_layout: layout,
+					neve_advanced_layout_options: advanced,
+				},
 				{ request, baseURL }
 			);
 			const link = await createContent(

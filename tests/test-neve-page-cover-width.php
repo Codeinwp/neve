@@ -216,7 +216,30 @@ class TestNevePageCoverWidth extends WP_UnitTestCase {
 		set_theme_mod( Config::MODS_SITEWIDE_CONTENT_WIDTH, 60 );
 
 		$this->assertSame( [ self::contained( 100 ), self::contained( 60 ) ], $this->get_widths( '' ) );
-		$this->assertSame( [ self::fluid( 100 ), self::fluid( 60 ) ], $this->get_widths( '.container-fluid' ) );
+		$this->assertSame( [ self::contained( 100 ), self::contained( 60 ) ], $this->get_widths( '.neve-main .container .col' ) );
+		$this->assertSame( [ self::fluid( 100 ), self::fluid( 60 ) ], $this->get_widths( '.neve-main .container-fluid .col' ) );
+	}
+
+	/**
+	 * With Advanced Layout off, blocks outside a content column use the full container.
+	 */
+	public function test_sitewide_width_only_limits_content_columns(): void {
+		set_theme_mod( Config::MODS_ADVANCED_LAYOUT_OPTIONS, false );
+		set_theme_mod( Config::MODS_SITEWIDE_CONTENT_WIDTH, 60 );
+
+		$this->assertSame( [ self::contained( 100 ) ], $this->get_widths( '.container' ) );
+		$this->assertSame( [ 'none' ], $this->get_widths( '.layout-fullwidth .container' ) );
+		$this->assertSame( [ self::fluid( 100 ) ], $this->get_widths( '.container-fluid' ) );
+	}
+
+	/**
+	 * Without a stored sitewide width, only contained columns are narrower than their container.
+	 */
+	public function test_default_sitewide_width_follows_the_column(): void {
+		set_theme_mod( Config::MODS_ADVANCED_LAYOUT_OPTIONS, false );
+
+		$this->assertSame( [ self::contained( 100 ), self::contained( 70 ) ], $this->get_widths( '.neve-main .container .col' ) );
+		$this->assertSame( [ self::fluid( 100 ), self::fluid( 100 ) ], $this->get_widths( '.neve-main .container-fluid .col' ) );
 	}
 
 	/**
