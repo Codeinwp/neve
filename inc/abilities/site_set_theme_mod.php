@@ -34,7 +34,6 @@ class Site_Set_Theme_Mod extends Abstract_Ability {
 		'neve_scroll_to_top_background_hover_color',
 		// Form fields.
 		'neve_form_fields_padding',
-		'neve_form_fields_spacing',
 		'neve_form_fields_border_width',
 		'neve_form_fields_border_radius',
 		'neve_form_fields_border_color',

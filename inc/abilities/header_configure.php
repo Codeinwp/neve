@@ -114,6 +114,7 @@ class Header_Configure extends Abstract_Ability {
 							),
 							'height'     => array(
 								'type'                 => 'object',
+								'description'          => 'Row height per device. Not available for the sidebar.',
 								'additionalProperties' => true,
 							),
 							'background' => array(
