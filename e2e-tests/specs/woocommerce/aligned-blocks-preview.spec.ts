@@ -48,6 +48,43 @@ test.describe('Aligned product content', () => {
 		);
 	});
 
+	test('applies the individual content width in the product container', async ({
+		page,
+		request,
+		baseURL,
+	}) => {
+		await setCustomizeSettings(
+			'alignedProductContainer',
+			{
+				neve_default_container_style: 'contained',
+				neve_single_product_container_style: 'full-width',
+			},
+			{ request, baseURL }
+		);
+		const link = await createContent(
+			request,
+			'product',
+			'Cover product container',
+			CONTENT,
+			{
+				neve_meta_container: 'default',
+				neve_meta_enable_content_width: 'on',
+				neve_meta_content_width: 60,
+			}
+		);
+		await page.goto(`${link}?test_name=alignedProductContainer`);
+
+		const column = await getContentBox(
+			page,
+			'.container-fluid.shop-container .nv-shop.col'
+		);
+		expect(column.width).toBeLessThan(VIEWPORT.width * 0.65);
+		expectSameBox(
+			await getBox(page, '.neve-main .wp-block-cover.alignfull', INNER),
+			column
+		);
+	});
+
 	test('follows the product content width in the Customizer preview', async ({
 		page,
 		request,

@@ -330,6 +330,22 @@ class Metabox_Settings {
 	}
 
 	/**
+	 * Check if the template that renders the current view uses a contained layout.
+	 *
+	 * @return bool
+	 */
+	private function is_template_contained(): bool {
+		$context = 'single-page';
+		if ( is_home() ) {
+			$context = 'blog-archive';
+		} elseif ( is_single() && ! is_singular( [ 'product', 'download' ] ) ) {
+			$context = 'single-post';
+		}
+
+		return strpos( apply_filters( 'neve_container_class_filter', 'container', $context ), 'container-fluid' ) === false;
+	}
+
+	/**
 	 * Add content width.
 	 */
 	public function content_width() {
@@ -340,8 +356,8 @@ class Metabox_Settings {
 		}
 
 		$sidebar_width   = 100 - absint( $meta_value );
-		$container       = $this->get_current_layout();
-		$container_class = $container === 'contained' ? ' .container ' : ' .container-fluid ';
+		$is_contained    = $this->is_template_contained();
+		$container_class = $is_contained ? ' .container ' : ' .container-fluid ';
 		// Add the `!important` if in customizer, so that the live refresh doesn't affect this.
 		$important    = '';
 		$hide_sidebar = '';
@@ -354,7 +370,7 @@ class Metabox_Settings {
 		}
 		$contained_width = 'calc(min(var(--container), ' . Config::CSS_VIEWPORT_WIDTH . ') * %s / 100 - ' . Config::CONTENT_DEFAULT_PADDING . 'px)';
 		$extra_css       = '';
-		if ( $container === 'contained' ) {
+		if ( $is_contained ) {
 			$extra_css = '
 			#content.neve-main .container .alignfull > [class*="__inner-container"],#content.neve-main .alignwide > [class*="__inner-container"]{
 				max-width: ' . sprintf( $contained_width, 100 ) . ';
@@ -362,7 +378,7 @@ class Metabox_Settings {
 			';
 		}
 
-		$desktop_value = $container === 'contained'
+		$desktop_value = $is_contained
 			? sprintf( $contained_width, $meta_value )
 			: 'calc((' . Config::CSS_VIEWPORT_WIDTH . ' + ' . Config::CONTENT_DEFAULT_PADDING . 'px) * ' . $meta_value . ' / 100 - ' . Config::CONTENT_DEFAULT_PADDING . 'px)';
 

@@ -204,6 +204,25 @@ class TestNeveMetaboxContentWidth extends WP_UnitTestCase {
 	}
 
 	/**
+	 * The width rules target the container that the template renders, not the default one.
+	 */
+	public function test_width_targets_the_container_of_the_template(): void {
+		update_option( 'show_on_front', 'page' );
+		update_option( 'page_for_posts', $this->page_id );
+		update_post_meta( $this->page_id, Metabox_Settings::ENABLE_CONTENT_WIDTH, 'on' );
+		update_post_meta( $this->page_id, Metabox_Settings::CONTENT_WIDTH, 60 );
+		set_theme_mod( 'neve_blog_archive_container_style', 'full-width' );
+		$this->go_to( get_permalink( $this->page_id ) );
+		$this->assertTrue( is_home() );
+
+		( new Metabox_Settings() )->content_width();
+		$styles = implode( '', (array) wp_styles()->get_data( 'neve-style', 'after' ) );
+
+		$this->assertStringContainsString( '.container-fluid > .row > .col', $styles );
+		$this->assertStringNotContainsString( '.container > .row > .col', $styles );
+	}
+
+	/**
 	 * Full-width and wide blocks follow the container width in a contained layout.
 	 */
 	public function test_contained_blocks_use_the_container_variable(): void {
@@ -211,6 +230,7 @@ class TestNeveMetaboxContentWidth extends WP_UnitTestCase {
 		update_post_meta( $this->page_id, Metabox_Settings::ENABLE_CONTENT_WIDTH, 'on' );
 		update_post_meta( $this->page_id, Metabox_Settings::CONTENT_WIDTH, 60 );
 
+		$this->go_to( get_permalink( $this->page_id ) );
 		( new Metabox_Settings() )->content_width();
 		$styles = implode( '', (array) wp_styles()->get_data( 'neve-style', 'after' ) );
 
@@ -226,6 +246,7 @@ class TestNeveMetaboxContentWidth extends WP_UnitTestCase {
 		update_post_meta( $this->page_id, Metabox_Settings::ENABLE_CONTENT_WIDTH, 'on' );
 		update_post_meta( $this->page_id, Metabox_Settings::CONTENT_WIDTH, 60 );
 
+		$this->go_to( get_permalink( $this->page_id ) );
 		( new Metabox_Settings() )->content_width();
 		$styles = implode( '', (array) wp_styles()->get_data( 'neve-style', 'after' ) );
 
