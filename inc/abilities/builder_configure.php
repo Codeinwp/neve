@@ -233,7 +233,11 @@ trait Builder_Configure {
 
 		$style = self::without_empty_objects( $style );
 		if ( isset( $style['height'] ) && is_array( $style['height'] ) ) {
-			$this->apply_row_height( $builder, $prefix . '_height', $style['height'] );
+			if ( 'sidebar' === $row ) {
+				$warnings[] = 'Skipped "row_style.sidebar.height": the sidebar has no height setting.';
+			} else {
+				$this->apply_row_height( $builder, $prefix . '_height', $style['height'] );
+			}
 		}
 		$style_mods = array(
 			'background' => $prefix . '_background',

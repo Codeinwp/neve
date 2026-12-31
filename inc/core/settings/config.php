@@ -63,6 +63,12 @@ class Config {
 	const MODS_BUTTON_TYPEFACE           = 'neve_button_typeface';
 	const MODS_SECONDARY_BUTTON_TYPEFACE = 'neve_secondary_button_typeface';
 
+	/**
+	 * Separate from the two legacy secondary button mods, which old sites and starter content still store but nothing renders.
+	 */
+	const MODS_BUTTON_SECONDARY_CUSTOM_TYPEFACE = 'neve_secondary_button_custom_typeface';
+	const MODS_BUTTON_SECONDARY_CUSTOM_PADDING  = 'neve_secondary_button_custom_padding';
+
 	const MODS_TYPEFACE_ARCHIVE_POST_TITLE   = 'neve_archive_typography_post_title';
 	const MODS_TYPEFACE_ARCHIVE_POST_EXCERPT = 'neve_archive_typography_post_excerpt';
 	const MODS_TYPEFACE_ARCHIVE_POST_META    = 'neve_archive_typography_post_meta';

@@ -12,6 +12,8 @@
 
 namespace Neve\Abilities;
 
+use Neve\Core\Settings\Config;
+
 /**
  * Class Site_Get_State
  *
@@ -242,7 +244,7 @@ class Site_Get_State extends Abstract_Ability {
 	private function section_buttons() {
 		return array(
 			'primary'   => $this->button_group_state( 'neve_button_padding', 'neve_button_typeface', 'neve_button_appearance' ),
-			'secondary' => $this->button_group_state( 'neve_secondary_button_padding', 'neve_secondary_button_typeface', 'neve_secondary_button_appearance' ),
+			'secondary' => $this->button_group_state( Config::MODS_BUTTON_SECONDARY_CUSTOM_PADDING, Config::MODS_BUTTON_SECONDARY_CUSTOM_TYPEFACE, 'neve_secondary_button_appearance' ),
 		);
 	}
 

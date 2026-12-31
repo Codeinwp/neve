@@ -41,7 +41,7 @@ trait Schema_Helpers {
 	}
 
 	/**
-	 * Font weight schema; 'none' is the typeface control's default and reset value.
+	 * Font weight schema; 'none' removes the saved weight.
 	 *
 	 * @return array{type: 'string', enum: list<string>}
 	 */

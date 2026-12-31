@@ -552,6 +552,24 @@ abstract class Abstract_Ability {
 	}
 
 	/**
+	 * Move a unit sent inside a device's sides to the `<device>-unit` key that the theme reads, and drop empty objects.
+	 *
+	 * @param array<mixed> $value Input value, by device.
+	 * @return array<mixed>
+	 */
+	public static function lift_device_units( array $value ) {
+		foreach ( array( 'mobile', 'tablet', 'desktop' ) as $device ) {
+			if ( ! isset( $value[ $device ]['unit'] ) ) {
+				continue;
+			}
+			$value[ $device . '-unit' ] = $value[ $device ]['unit'];
+			unset( $value[ $device ]['unit'] );
+		}
+
+		return self::without_empty_objects( $value );
+	}
+
+	/**
 	 * Recursive wp_parse_args.
 	 *
 	 * @param array<mixed> $target  The values to apply.

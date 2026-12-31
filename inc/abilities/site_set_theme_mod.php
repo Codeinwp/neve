@@ -20,12 +20,17 @@ namespace Neve\Abilities;
 class Site_Set_Theme_Mod extends Abstract_Ability {
 
 	/**
+	 * The switch that shows or hides the scroll-to-top button.
+	 */
+	const SCROLL_TO_TOP_STATUS = 'neve_scroll_to_top_status';
+
+	/**
 	 * Default allowlist of reachable theme_mods. Extend via the
 	 * `neve_abilities_theme_mod_allowlist` filter.
 	 */
 	const ALLOWLIST = array(
 		// Scroll to top.
-		'neve_scroll_to_top',
+		self::SCROLL_TO_TOP_STATUS,
 		'neve_scroll_to_top_padding',
 		'neve_scroll_to_top_border_radius',
 		'neve_scroll_to_top_icon_color',
@@ -34,7 +39,6 @@ class Site_Set_Theme_Mod extends Abstract_Ability {
 		'neve_scroll_to_top_background_hover_color',
 		// Form fields.
 		'neve_form_fields_padding',
-		'neve_form_fields_spacing',
 		'neve_form_fields_border_width',
 		'neve_form_fields_border_radius',
 		'neve_form_fields_border_color',
@@ -59,9 +63,9 @@ class Site_Set_Theme_Mod extends Abstract_Ability {
 	const MAP_KEY_PATTERN = '/^(neve|hfg|nav-icon)_(.+_)?(alignment|appearance|background|colors|height|layout|margin|padding|position|radius|size|spacing|typeface|typeface_general|vspacing|width)$/';
 
 	/**
-	 * Allowlisted keys that hold text or markup rather than CSS values.
+	 * Allowlisted keys that hold text rather than CSS values.
 	 */
-	const TEXT_KEYS = array( 'nav-icon_svg_menu_icon', 'nav-icon_menu_label' );
+	const TEXT_KEYS = array( 'nav-icon_menu_label' );
 
 	/**
 	 * {@inheritDoc}
@@ -195,10 +199,7 @@ class Site_Set_Theme_Mod extends Abstract_Ability {
 				);
 			}
 
-			$value = $this->sanitize_value( $input['value'] );
-			if ( ! in_array( $key, self::TEXT_KEYS, true ) ) {
-				$value = $this->sanitize_style_mod( $key, $value );
-			}
+			$value = $this->sanitize_mod( $key, $input['value'] );
 			if ( null === $value ) {
 				return $this->validation_issue(
 					'invalid_value',
@@ -213,7 +214,8 @@ class Site_Set_Theme_Mod extends Abstract_Ability {
 			}
 		}
 
-		$saved = get_theme_mod( $key );
+		// The button is shown until the switch is turned off.
+		$saved = get_theme_mod( $key, self::SCROLL_TO_TOP_STATUS === $key ? '1' : false );
 
 		return array(
 			'success' => true,
@@ -223,14 +225,67 @@ class Site_Set_Theme_Mod extends Abstract_Ability {
 	}
 
 	/**
-	 * Lightly sanitize a value, preserving structured (array) settings without their empty members.
+	 * Sanitize a value for its setting.
+	 *
+	 * @param string $key   Theme mod key.
+	 * @param mixed  $value The incoming value.
+	 * @return mixed The sanitized value, or null when it is invalid.
+	 */
+	private function sanitize_mod( string $key, $value ) {
+		if ( self::SCROLL_TO_TOP_STATUS === $key ) {
+			return $this->sanitize_switch( $value );
+		}
+		if ( 'nav-icon_svg_menu_icon' === $key ) {
+			return $this->sanitize_svg( $value );
+		}
+
+		$value = $this->sanitize_value( $value );
+
+		return in_array( $key, self::TEXT_KEYS, true ) ? $value : $this->sanitize_style_mod( $key, $value );
+	}
+
+	/**
+	 * Keep the allowed SVG markup of an icon.
+	 *
+	 * @param mixed $value The incoming value.
+	 * @return string|null Null when a non-empty value holds no SVG.
+	 */
+	private function sanitize_svg( $value ) {
+		if ( ! is_string( $value ) ) {
+			return null;
+		}
+
+		$svg = trim( neve_kses_svg( $value ) );
+
+		return '' === $value || false !== stripos( $svg, '<svg' ) ? $svg : null;
+	}
+
+	/**
+	 * Convert a boolean value to the '1' or '' that a Customizer switch stores.
+	 *
+	 * @param mixed $value The incoming value.
+	 * @return '1'|''|null Null when the value is not a boolean.
+	 */
+	private function sanitize_switch( $value ) {
+		if ( '' === $value ) {
+			return '';
+		}
+		if ( ! is_scalar( $value ) || ! rest_is_boolean( $value ) ) {
+			return null;
+		}
+
+		return rest_sanitize_boolean( $value ) ? '1' : '';
+	}
+
+	/**
+	 * Lightly sanitize a value, preserving structured (array) settings without their empty members and with device units where the theme reads them.
 	 *
 	 * @param mixed $value The incoming value.
 	 * @return mixed
 	 */
 	private function sanitize_value( $value ) {
 		if ( is_array( $value ) ) {
-			return map_deep( self::without_empty_objects( $value ), 'sanitize_text_field' );
+			return map_deep( self::lift_device_units( $value ), 'sanitize_text_field' );
 		}
 
 		if ( is_string( $value ) ) {

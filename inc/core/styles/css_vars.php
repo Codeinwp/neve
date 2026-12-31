@@ -220,7 +220,171 @@ trait Css_Vars {
 			Dynamic_Selector::META_KEY => $mod_key_primary . '.fontWeight',
 		];
 
+		return array_merge( $rules, $this->get_secondary_button_rules() );
+	}
+
+	/**
+	 * Get the rules that apply only to the secondary button. Unset values keep the shared button values.
+	 *
+	 * @return array<string, array<string, mixed>>
+	 */
+	private function get_secondary_button_rules() {
+		$typeface = Config::MODS_BUTTON_SECONDARY_CUSTOM_TYPEFACE;
+		$rules    = [
+			'--secondarybtntexttransform' => [
+				Dynamic_Selector::META_KEY => $typeface . '.textTransform',
+			],
+			'--secondarybtnfontweight'    => [
+				Dynamic_Selector::META_KEY => $typeface . '.fontWeight',
+			],
+		];
+
+		// A responsive rule skips the devices without a value, which would then inherit the smaller device's secondary value.
+		foreach ( [ Dynamic_Selector::MOBILE, Dynamic_Selector::TABLET, Dynamic_Selector::DESKTOP ] as $device ) {
+			$rules[ '--secondarybtnpadding-' . $device ] = [
+				Dynamic_Selector::META_KEY         => Config::MODS_BUTTON_SECONDARY_CUSTOM_PADDING,
+				Dynamic_Selector::META_DEVICE_ONLY => $device,
+				Dynamic_Selector::META_FILTER      => function ( $css_prop, $value, $meta, $device ) {
+					$padding = is_array( $value ) ? $this->get_secondary_button_padding( $value, $device ) : '';
+
+					return $padding === '' ? '' : '--secondarybtnpadding:' . $padding . ';';
+				},
+			];
+			$rules[ '--secondarybtnfs-' . $device ]      = [
+				Dynamic_Selector::META_KEY         => $typeface . '.fontSize',
+				Dynamic_Selector::META_DEVICE_ONLY => $device,
+				Dynamic_Selector::META_FILTER      => function ( $css_prop, $value, $meta, $device ) {
+					// `initial` makes var() use its fallback, the shared size.
+					$size = isset( $value[ $device ] ) && is_numeric( $value[ $device ] ) ? $value[ $device ] . Css_Prop::get_suffix_responsive( $meta, $device ) : 'initial';
+
+					return '--secondarybtnfs:' . $size . ';';
+				},
+			];
+		}
+
 		return $rules;
+	}
+
+	/**
+	 * Get the secondary button padding for a device. Sides that are not set keep the shared value and unit.
+	 *
+	 * @param array<string, array<string, int|float|string>|string> $padding Secondary padding, by device, with the `<device>-unit` keys.
+	 * @param string                                                $device  Device name.
+	 *
+	 * @return string Empty when the shared padding rule already covers the device.
+	 */
+	private function get_secondary_button_padding( $padding, $device ) {
+		$shared        = Mods::to_json( Config::MODS_BUTTON_PRIMARY_PADDING, Mods::get_alternative_mod_default( Config::MODS_BUTTON_PRIMARY_PADDING ) );
+		$shared        = is_array( $shared ) ? $shared : [];
+		$shared_device = $this->get_shared_padding_device( $shared, $device );
+
+		if ( empty( $padding[ $device ] ) ) {
+			if ( $shared_device === $device ) {
+				return '';
+			}
+			if ( $shared_device === '' ) {
+				return 'initial';
+			}
+		}
+
+		$own          = isset( $padding[ $device ] ) ? (array) $padding[ $device ] : [];
+		$unit         = Css_Prop::get_unit_responsive( [ Dynamic_Selector::META_KEY => Config::MODS_BUTTON_SECONDARY_CUSTOM_PADDING ], $device );
+		$fallback     = $this->get_shared_padding_sides( $shared, $shared_device );
+		$border_width = $this->get_secondary_button_border_width();
+		$sides        = [];
+
+		foreach ( Config::$directional_keys as $side ) {
+			$size   = $this->get_padding_side( $own, $side, $unit, $fallback[ $side ] );
+			$border = isset( $border_width[ $side ] ) ? absint( $border_width[ $side ] ) : 0;
+
+			$sides[] = $border > 0 ? 'calc(' . $size . ' - ' . $border . 'px)' : $size;
+		}
+
+		return implode( ' ', $sides );
+	}
+
+	/**
+	 * Get the device whose shared padding applies on a device: itself, or the nearest smaller one that has a value.
+	 *
+	 * @param array<string, mixed> $shared Shared button padding.
+	 * @param string               $device Device name.
+	 *
+	 * @return string Empty when no shared padding applies.
+	 */
+	private function get_shared_padding_device( $shared, $device ) {
+		$devices = [ Dynamic_Selector::DESKTOP, Dynamic_Selector::TABLET, Dynamic_Selector::MOBILE ];
+
+		foreach ( array_slice( $devices, (int) array_search( $device, $devices, true ) ) as $candidate ) {
+			$sides = isset( $shared[ $candidate ] ) ? (array) $shared[ $candidate ] : [];
+			if ( ! empty( array_filter( array_intersect_key( $sides, array_flip( Config::$directional_keys ) ), 'is_numeric' ) ) ) {
+				return $candidate;
+			}
+		}
+
+		return '';
+	}
+
+	/**
+	 * Get every side of the shared padding with its unit.
+	 *
+	 * @param array<string, mixed> $shared Shared button padding.
+	 * @param string               $device Device that holds the value, or empty when none does.
+	 *
+	 * @return array<string, string>
+	 */
+	private function get_shared_padding_sides( $shared, $device ) {
+		if ( $device === '' ) {
+			// Same as the stylesheet's fallback.
+			return [
+				'top'    => '7px',
+				'right'  => '12px',
+				'bottom' => '7px',
+				'left'   => '12px',
+			];
+		}
+
+		$unit  = Css_Prop::get_unit_responsive(
+			[
+				Dynamic_Selector::META_KEY     => Config::MODS_BUTTON_PRIMARY_PADDING,
+				Dynamic_Selector::META_DEFAULT => Mods::get_alternative_mod_default( Config::MODS_BUTTON_PRIMARY_PADDING ),
+			],
+			$device
+		);
+		$sides = [];
+		foreach ( Config::$directional_keys as $side ) {
+			$sides[ $side ] = $this->get_padding_side( $shared[ $device ], $side, $unit, '0px' );
+		}
+
+		return $sides;
+	}
+
+	/**
+	 * Get one side of a padding value with its unit.
+	 *
+	 * @param array<string, int|float|string> $padding  Padding of one device.
+	 * @param string                          $side     Side name.
+	 * @param string                          $unit     CSS unit.
+	 * @param string                          $fallback Size to use when the side is not set.
+	 *
+	 * @return string
+	 */
+	private function get_padding_side( $padding, $side, $unit, $fallback ) {
+		return isset( $padding[ $side ] ) && is_numeric( $padding[ $side ] ) ? $padding[ $side ] . $unit : $fallback;
+	}
+
+	/**
+	 * Get the border width that the secondary button padding has to make room for.
+	 *
+	 * @return array<string, int|string> Empty when the button has no outline.
+	 */
+	private function get_secondary_button_border_width() {
+		$appearance = get_theme_mod( Config::MODS_BUTTON_SECONDARY_STYLE, neve_get_button_appearance_default( 'secondary' ) );
+
+		if ( ! isset( $appearance['type'], $appearance['borderWidth'] ) || $appearance['type'] !== 'outline' ) {
+			return [];
+		}
+
+		return (array) $appearance['borderWidth'];
 	}
 
 	/**

@@ -11,6 +11,8 @@
 
 namespace Neve\Abilities;
 
+use Neve\Core\Settings\Config;
+
 /**
  * Class Appearance_Update
  *
@@ -464,18 +466,60 @@ class Appearance_Update extends Abstract_Ability {
 			$target = $typography['element']['target'];
 			$mod    = 'body' === $target ? 'neve_typeface_general' : 'neve_' . $target . '_typeface_general';
 
-			$current = get_theme_mod( $mod, array() );
-			$current = is_array( $current ) ? $current : array();
-
 			$props = $typography['element'];
 			unset( $props['target'] );
 
-			// Deep-merge so a partial update (e.g. only fontSize.desktop) keeps the
-			// other breakpoints/sub-values instead of replacing the whole sub-object.
-			$merged = $this->rec_wp_parse_args( $props, $current );
-			set_theme_mod( $mod, $merged );
+			$this->save_typeface( $mod, $props );
 			$updated[] = $mod;
 		}
+	}
+
+	/**
+	 * Merge typography values into a typeface setting. The weight 'none' removes the saved weight, because it is not a CSS weight.
+	 *
+	 * @param string               $mod   Theme mod name.
+	 * @param array<string, mixed> $props Values to change, by typeface key.
+	 * @return void
+	 */
+	private function save_typeface( $mod, array $props ) {
+		$current = get_theme_mod( $mod, array() );
+		$current = is_array( $current ) ? $current : array();
+
+		// Deep-merge so a partial update (e.g. only fontSize.desktop) keeps the
+		// other breakpoints/sub-values instead of replacing the whole sub-object.
+		$merged = $this->rec_wp_parse_args( $props, $current );
+		if ( isset( $props['fontWeight'] ) && 'none' === $props['fontWeight'] ) {
+			unset( $merged['fontWeight'] );
+		}
+		if ( isset( $props['fontSize'] ) ) {
+			$merged['fontSize'] = $this->with_size_units( $merged['fontSize'] );
+		}
+
+		// Saving an empty typeface would replace the theme defaults.
+		if ( $merged !== $current ) {
+			set_theme_mod( $mod, $merged );
+		}
+	}
+
+	/**
+	 * Give each font size without a unit the 'px' it is meant in, because the primary button CSS has no default unit.
+	 *
+	 * @param array<string, int|float|string|array<string, string>> $size Font size, by device, with an optional "suffix".
+	 * @return array<string, int|float|string|array<string, string>>
+	 */
+	private function with_size_units( array $size ) {
+		$units = isset( $size['suffix'] ) ? $size['suffix'] : array();
+		if ( ! is_array( $units ) ) {
+			// One unit for every device.
+			return $size;
+		}
+
+		$units += array_fill_keys( array_keys( array_diff_key( $size, array( 'suffix' => true ) ) ), 'px' );
+		if ( ! empty( $units ) ) {
+			$size['suffix'] = $units;
+		}
+
+		return $size;
 	}
 
 	/**
@@ -537,8 +581,8 @@ class Appearance_Update extends Abstract_Ability {
 				'appearance' => 'neve_button_appearance',
 			),
 			'secondary' => array(
-				'padding'    => 'neve_secondary_button_padding',
-				'typeface'   => 'neve_secondary_button_typeface',
+				'padding'    => Config::MODS_BUTTON_SECONDARY_CUSTOM_PADDING,
+				'typeface'   => Config::MODS_BUTTON_SECONDARY_CUSTOM_TYPEFACE,
 				'appearance' => 'neve_secondary_button_appearance',
 			),
 		);
@@ -551,7 +595,7 @@ class Appearance_Update extends Abstract_Ability {
 
 			if ( ! empty( $cfg['padding'] ) && is_array( $cfg['padding'] ) ) {
 				$current = get_theme_mod( $mods['padding'], array() );
-				$padding = $cfg['padding'];
+				$padding = self::lift_device_units( $cfg['padding'] );
 				set_theme_mod( $mods['padding'], $this->rec_wp_parse_args( $padding, is_array( $current ) ? $current : array() ) );
 				$updated[] = $mods['padding'];
 			}
@@ -563,8 +607,7 @@ class Appearance_Update extends Abstract_Ability {
 				}
 			}
 			if ( ! empty( $typeface ) ) {
-				$current = get_theme_mod( $mods['typeface'], array() );
-				set_theme_mod( $mods['typeface'], $this->rec_wp_parse_args( $typeface, is_array( $current ) ? $current : array() ) );
+				$this->save_typeface( $mods['typeface'], $typeface );
 				$updated[] = $mods['typeface'];
 			}
 
