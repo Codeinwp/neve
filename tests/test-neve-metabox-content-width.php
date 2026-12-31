@@ -5,6 +5,7 @@
  * @package neve
  */
 
+use Neve\Core\Settings\Mods;
 use Neve\Views\Pluggable\Metabox_Settings;
 
 /**
@@ -34,6 +35,13 @@ class TestNeveMetaboxContentWidth extends WP_UnitTestCase {
 	private $previous_post_type;
 
 	/**
+	 * Previous state of the theme mods cache flag.
+	 *
+	 * @var bool
+	 */
+	private bool $previous_no_cache;
+
+	/**
 	 * Setup.
 	 */
 	public function setUp(): void {
@@ -43,6 +51,8 @@ class TestNeveMetaboxContentWidth extends WP_UnitTestCase {
 
 		$this->previous_post      = $post;
 		$this->previous_post_type = $post_type;
+		$this->previous_no_cache  = Mods::$no_cache;
+		Mods::$no_cache           = true;
 
 		// The test case unregisters every meta key on teardown.
 		$manager = new \Neve\Admin\Metabox\Manager();
@@ -65,6 +75,8 @@ class TestNeveMetaboxContentWidth extends WP_UnitTestCase {
 
 		$post      = $this->previous_post;
 		$post_type = $this->previous_post_type;
+
+		Mods::$no_cache = $this->previous_no_cache;
 
 		wp_deregister_style( 'neve-gutenberg-style' );
 		wp_deregister_style( 'neve-style' );
@@ -105,6 +117,15 @@ class TestNeveMetaboxContentWidth extends WP_UnitTestCase {
 		update_post_meta( $this->page_id, Metabox_Settings::ENABLE_CONTENT_WIDTH, 'on' );
 		$this->store_raw_meta( Metabox_Settings::CONTENT_WIDTH, $width );
 
+		return $this->get_editor_styles();
+	}
+
+	/**
+	 * Print the editor width styles and return them.
+	 *
+	 * @return string
+	 */
+	private function get_editor_styles(): string {
 		( new Metabox_Settings() )->editor_content_width();
 
 		return implode( '', (array) wp_styles()->get_data( 'neve-gutenberg-style', 'after' ) );
@@ -197,10 +218,34 @@ class TestNeveMetaboxContentWidth extends WP_UnitTestCase {
 		$post_type = $type;
 		update_post_meta( $post->ID, Metabox_Settings::CONTAINER, $container );
 
-		( new Metabox_Settings() )->editor_content_width();
-		$styles = implode( '', (array) wp_styles()->get_data( 'neve-gutenberg-style', 'after' ) );
+		$this->assertStringContainsString( "max-width: $expected;", $this->get_editor_styles() );
+	}
 
-		$this->assertStringContainsString( "max-width: $expected;", $styles );
+	/**
+	 * Values WordPress stores in the post type global when no post is edited.
+	 *
+	 * @return array<string, array{0: WP_Post_Type|null}>
+	 */
+	public function data_post_type_globals(): array {
+		return array(
+			'post type object' => array( get_post_type_object( 'post' ) ),
+			'null'             => array( null ),
+		);
+	}
+
+	/**
+	 * The editor styles load when no post is edited, as on the patterns screen.
+	 *
+	 * @dataProvider data_post_type_globals
+	 *
+	 * @param WP_Post_Type|null $value the post type global.
+	 */
+	public function test_editor_styles_load_without_a_post( ?WP_Post_Type $value ): void {
+		global $post, $post_type;
+		$post      = null;
+		$post_type = $value;
+
+		$this->assertStringContainsString( 'max-width: 819px;', $this->get_editor_styles() );
 	}
 
 	/**

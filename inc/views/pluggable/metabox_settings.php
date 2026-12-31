@@ -195,7 +195,9 @@ class Metabox_Settings {
 		$container     = $this->get_current_layout();
 
 		if ( empty( $content_width ) ) {
-			$content_width = $this->get_post_type_content_width( (string) $post_type );
+			// The site editor can store a post type object here.
+			$edited_type   = is_string( $post_type ) ? $post_type : '';
+			$content_width = $this->get_post_type_content_width( $edited_type );
 		}
 
 		// If contained, we set the block max-width based on the desktop container width.
