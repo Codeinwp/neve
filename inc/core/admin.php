@@ -254,7 +254,7 @@ class Admin {
 	}
 
 	/**
-	 * Filter out old HFG values if the new builder is active.
+	 * Filter out old HFG values if the new skin is active, and keep the imported footer visible on every skin.
 	 *
 	 * @param array $theme_mods the theme mods array.
 	 *
@@ -262,17 +262,13 @@ class Admin {
 	 * @since 3.0.0
 	 */
 	public function migrate_theme_mods_for_new_skin( $theme_mods ) {
-		if ( ! neve_is_new_skin() ) {
-			return $theme_mods;
-		}
-
 		if ( ! class_exists( Mods_Migrator::class ) ) {
 			return $theme_mods;
 		}
 
 		$migrator = new Mods_Migrator( $theme_mods );
 
-		return $migrator->get_migrated_mods();
+		return neve_is_new_skin() ? $migrator->get_migrated_mods() : $migrator->get_mods_with_visible_footer();
 	}
 
 	/**

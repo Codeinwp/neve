@@ -1284,6 +1284,23 @@ abstract class Abstract_Builder implements Builder {
 	}
 
 	/**
+	 * Get the slots a row shows. A columned row shows one slot per column.
+	 *
+	 * @param string $row_index row index.
+	 *
+	 * @return list<value-of<self::RENDER_SLOTS>>
+	 */
+	public function get_row_slots( string $row_index ): array {
+		if ( ! $this->columns_layout ) {
+			return self::RENDER_SLOTS;
+		}
+
+		$columns = SettingsManager::get_instance()->get( 'hfg_' . $this->get_id() . '_layout_' . $row_index . '_' . self::COLUMNS_NUMBER, 3 );
+
+		return array_slice( self::RENDER_SLOTS, 0, absint( $columns ) );
+	}
+
+	/**
 	 * Render the builder components.
 	 *
 	 * @param string|null $device the device [desktop|mobile].
@@ -1424,8 +1441,7 @@ abstract class Abstract_Builder implements Builder {
 			unset( $render_buffer['c-right'] );
 		} else {
 			// Drop the unused columns for columned layout.
-			$columns = SettingsManager::get_instance()->get( 'hfg_footer_layout_' . $row_index . '_' . self::COLUMNS_NUMBER, 3 );
-			array_splice( $render_buffer, absint( $columns ) );
+			$render_buffer = array_intersect_key( $render_buffer, array_flip( $this->get_row_slots( $row_index ) ) );
 		}
 
 		foreach ( $render_buffer as $slot => $slot_data ) {

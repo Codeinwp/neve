@@ -4,6 +4,7 @@ import {
 	lazy,
 	Suspense,
 	useEffect,
+	useRef,
 	useState,
 } from '@wordpress/element';
 import { Spinner } from '@wordpress/components';
@@ -15,6 +16,7 @@ import {
 	DeviceTypes,
 	LayoutUpdate,
 	RemoveItem,
+	RowColumnsUpdate,
 	StringObjectKeys,
 } from '../@types/utils';
 
@@ -22,6 +24,7 @@ import {
 	arraysAreIdentical,
 	getUsedItemsFromItems,
 	maybeParseJson,
+	moveHiddenItemsToLastColumn,
 	ROW_SCHEMA,
 } from './common/utils';
 import { ItemInterface } from 'react-sortablejs';
@@ -53,6 +56,10 @@ const HFGBuilder: React.FC<Props> = ({
 	const [dragging, setDragging] = useState<boolean>(false);
 	const [previewSidebar, togglePreviewSidebar] = useState<boolean>(false);
 	const [currentSection, setCurrentSection] = useState<string>('');
+
+	// Rows bind to the columns setting once, so they need the current value.
+	const currentValue = useRef(value);
+	currentValue.current = value;
 
 	const getSidebarItems = (
 		explicitValue: BuilderContentInterface | null = null
@@ -150,6 +157,12 @@ const HFGBuilder: React.FC<Props> = ({
 			const finalValue = { ...value, [device]: nextItems };
 			onChange(finalValue);
 		}
+	};
+
+	const updateRowColumns: RowColumnsUpdate = (rowId, columns) => {
+		onChange(
+			moveHiddenItemsToLastColumn(currentValue.current, rowId, columns)
+		);
 	};
 
 	const itemRemovedCleanup = (id: string) => {
@@ -288,13 +301,13 @@ const HFGBuilder: React.FC<Props> = ({
 
 	const actions: BuilderActions = {
 		updateLayout,
+		updateRowColumns,
 		onDragStart,
 		onDragEnd,
 		removeItem,
 		setDevice,
 		setSidebarItems,
 		togglePreviewSidebar,
-		updateSidebarItems,
 	};
 
 	return (

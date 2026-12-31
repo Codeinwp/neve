@@ -24,7 +24,7 @@ type Props = {
 const Row: React.FC<Props> = ({ items, rowId }) => {
 	const { actions, dragging, builder, hasColumns, previewSidebar } =
 		useContext(BuilderContext);
-	const { updateLayout, togglePreviewSidebar, updateSidebarItems } = actions;
+	const { updateRowColumns, togglePreviewSidebar } = actions;
 	const slots: SlotTypes[] = ['left', 'c-left', 'center', 'c-right', 'right'];
 
 	const section = `hfg_${builder}_layout_${rowId}`;
@@ -81,13 +81,8 @@ const Row: React.FC<Props> = ({ items, rowId }) => {
 
 		const syncColNumber = (nextValue: string) => {
 			const parsedColNumber = parseInt(nextValue);
-			slots.forEach((slot, index) => {
-				if (index + 1 > parsedColNumber) {
-					updateLayout(rowId, slot, []);
-				}
-			});
+			updateRowColumns(rowId, parsedColNumber);
 			setColumns(parsedColNumber);
-			updateSidebarItems();
 		};
 
 		window.wp.customize.control(

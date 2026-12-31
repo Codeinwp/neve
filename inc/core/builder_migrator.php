@@ -56,6 +56,13 @@ class Builder_Migrator {
 	private $row_slots = [ 'left', 'c-left', 'center', 'c-right', 'right' ];
 
 	/**
+	 * Number of columns by theme mod key. The devices share it, so it fits the fullest one.
+	 *
+	 * @var array<string, int<1, 5>>
+	 */
+	private $columns = [];
+
+	/**
 	 * Migrate row for columned builder.
 	 *
 	 * @param array $old_row old row values.
@@ -64,17 +71,16 @@ class Builder_Migrator {
 	 * @return array
 	 */
 	private function migrate_columns_row( $old_row, $next_row ) {
-		$items_no        = count( $old_row );
+		$last_index      = count( $this->row_slots ) - 1;
+		$items_no        = min( count( $old_row ), count( $this->row_slots ) );
 		$columns_setting = 'hfg_' . self::$current_builder . '_layout_' . self::$current_row . '_columns_number';
 
-		if ( $items_no > 5 ) {
-			$items_no = 5;
-		}
+		$this->columns[ $columns_setting ] = max( $items_no, $this->columns[ $columns_setting ] ?? 1 );
 
-		set_theme_mod( $columns_setting, $items_no );
+		set_theme_mod( $columns_setting, $this->columns[ $columns_setting ] );
 
 		foreach ( $old_row as $index => $item ) {
-			$slot = $this->row_slots[ $index ];
+			$slot = $this->row_slots[ min( $index, $last_index ) ];
 
 			$next_row[ $slot ][] = [ 'id' => $item['id'] ];
 		}

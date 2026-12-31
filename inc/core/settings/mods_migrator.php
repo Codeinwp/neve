@@ -11,6 +11,7 @@
 
 namespace Neve\Core\Settings;
 
+use HFG\Core\Builder\Footer;
 use Neve\Core\Builder_Migrator;
 
 /**
@@ -93,7 +94,7 @@ class Mods_Migrator {
 		$this->attempt_builders_migration();
 		$this->unset_unused();
 
-		return $this->mods;
+		return $this->get_mods_with_visible_footer();
 	}
 
 	/**
@@ -149,6 +150,45 @@ class Mods_Migrator {
 			$this->mods[ $new_builder_mod ] = wp_json_encode( $new_value );
 			unset( $this->mods[ $builder ] );
 		}
+	}
+
+	/**
+	 * Get the mods with every footer component in a column its row shows.
+	 *
+	 * @return array<string, mixed>
+	 */
+	public function get_mods_with_visible_footer(): array {
+		$layout_mod = 'hfg_footer_layout_v2';
+		$layout     = isset( $this->mods[ $layout_mod ] ) ? $this->mods[ $layout_mod ] : get_theme_mod( $layout_mod );
+
+		if ( ! is_string( $layout ) ) {
+			return $this->mods;
+		}
+
+		$next_layout = Footer::fit_layout_to_columns(
+			$layout,
+			function ( string $row ): int {
+				return $this->get_footer_columns( $row );
+			}
+		);
+		if ( $next_layout !== $layout ) {
+			$this->mods[ $layout_mod ] = $next_layout;
+		}
+
+		return $this->mods;
+	}
+
+	/**
+	 * Get the number of columns a footer row has after the import.
+	 *
+	 * @param string $row row slug.
+	 *
+	 * @return int
+	 */
+	private function get_footer_columns( string $row ): int {
+		$columns_mod = 'hfg_footer_layout_' . $row . '_columns_number';
+
+		return absint( isset( $this->mods[ $columns_mod ] ) ? $this->mods[ $columns_mod ] : get_theme_mod( $columns_mod, 3 ) );
 	}
 
 	/**

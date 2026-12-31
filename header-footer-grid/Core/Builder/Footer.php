@@ -148,9 +148,83 @@ class Footer extends Abstract_Builder {
 			}
 		);
 
+		// After the mobile fallback above and the Customizer preview, which both use the default priority.
+		add_filter( 'theme_mod_hfg_footer_layout_v2', [ $this, 'show_hidden_components' ], 20 );
+
 		add_action( 'neve_after_slot_component', [ $this, 'add_footer_component' ], 10, 3 );
 	}
 
+	/**
+	 * Show the components of a footer layout that its rows have no column for, whatever saved them.
+	 *
+	 * @param mixed $value Value of the footer layout theme mod.
+	 *
+	 * @return mixed
+	 */
+	public function show_hidden_components( $value ) {
+		if ( ! is_string( $value ) ) {
+			return $value;
+		}
+
+		return self::fit_layout_to_columns(
+			$value,
+			function ( string $row ): int {
+				return count( $this->get_row_slots( $row ) );
+			}
+		);
+	}
+
+	/**
+	 * Move the components their row has no column for into its last column, on every device.
+	 *
+	 * @param string                $value       Footer layout, as a JSON string.
+	 * @param callable(string): int $get_columns Returns the number of columns of a row.
+	 *
+	 * @return string The same string when nothing is hidden.
+	 */
+	public static function fit_layout_to_columns( string $value, callable $get_columns ): string {
+		$layout = json_decode( $value, true );
+		if ( ! is_array( $layout ) ) {
+			return $value;
+		}
+
+		$next_layout = $layout;
+		foreach ( array_filter( $layout, 'is_array' ) as $device => $rows ) {
+			foreach ( array_filter( $rows, 'is_array' ) as $row => $slots ) {
+				$next_layout[ $device ][ $row ] = self::fit_row_to_columns( $slots, $get_columns( (string) $row ) );
+			}
+		}
+
+		return $next_layout === $layout ? $value : (string) wp_json_encode( $next_layout );
+	}
+
+	/**
+	 * Move the components of the slots past the last column into the last column.
+	 *
+	 * @param array<string, list<array{id: string}>> $slots   Row slots.
+	 * @param int                                    $columns Number of columns.
+	 *
+	 * @return array<string, list<array{id: string}>>
+	 */
+	private static function fit_row_to_columns( array $slots, int $columns ): array {
+		$hidden_slots = array_slice( self::RENDER_SLOTS, $columns );
+		$hidden       = array_filter( array_intersect_key( $slots, array_flip( $hidden_slots ) ) );
+
+		if ( $columns < 1 || empty( $hidden ) ) {
+			return $slots;
+		}
+
+		$last_slot = self::RENDER_SLOTS[ $columns - 1 ];
+		$visible   = isset( $slots[ $last_slot ] ) ? $slots[ $last_slot ] : [];
+
+		foreach ( $hidden_slots as $slot ) {
+			$visible        = array_merge( $visible, isset( $hidden[ $slot ] ) ? $hidden[ $slot ] : [] );
+			$slots[ $slot ] = [];
+		}
+		$slots[ $last_slot ] = $visible;
+
+		return $slots;
+	}
 
 	/**
 	 * Called to register component controls.
