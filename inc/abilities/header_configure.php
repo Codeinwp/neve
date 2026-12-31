@@ -151,6 +151,12 @@ class Header_Configure extends Abstract_Ability {
 			'properties' => array(
 				'layout_summary' => array(
 					'type'                 => 'object',
+					'properties'           => array(
+						'rows' => array(
+							'type'                 => 'object',
+							'additionalProperties' => true,
+						),
+					),
 					'additionalProperties' => true,
 				),
 				'components'     => array(
