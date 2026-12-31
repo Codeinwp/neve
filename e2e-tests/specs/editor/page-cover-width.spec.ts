@@ -241,6 +241,33 @@ test.describe('Aligned block content', () => {
 		});
 	}
 
+	for (const width of [1000, 1400]) {
+		test(`spans the window with wide blocks on a full-width post in a ${width}px window`, async ({
+			page,
+			request,
+		}) => {
+			await page.setViewportSize({ width, height: 800 });
+			await page.goto(
+				await createContent(
+					request,
+					'posts',
+					`Wide fluid post ${width}`,
+					CONTENT,
+					{
+						neve_meta_container: 'full-width',
+						neve_meta_enable_content_width: 'on',
+						neve_meta_content_width: 100,
+					}
+				)
+			);
+
+			expectSameBox(
+				await getBox(page, '.wp-block-cover.alignwide'),
+				await getBox(page, '.plain-text')
+			);
+		});
+	}
+
 	test('stays wide in a full-width container', async ({ page, request }) => {
 		await page.goto(
 			await createContent(
