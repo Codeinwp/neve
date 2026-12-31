@@ -59,6 +59,7 @@ class Header_List_Components extends Abstract_Ability {
 	protected function get_input_schema() {
 		return array(
 			'type'       => 'object',
+			'default'    => array(),
 			'properties' => array(
 				'builder'   => array(
 					'type'        => 'string',

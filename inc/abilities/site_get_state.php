@@ -69,6 +69,7 @@ class Site_Get_State extends Abstract_Ability {
 	protected function get_input_schema() {
 		return array(
 			'type'       => 'object',
+			'default'    => array(),
 			'properties' => array(
 				'sections' => array(
 					'type'        => 'array',
@@ -171,7 +172,7 @@ class Site_Get_State extends Abstract_Ability {
 	 */
 	private function section_layout() {
 		return array(
-			'container_width' => $this->get_responsive_theme_mod( 'neve_container_width', 1170 ),
+			'container_width' => $this->get_container_width(),
 			'container_style' => get_theme_mod( 'neve_default_container_style', 'contained' ),
 			'sidebar_layout'  => get_theme_mod( 'neve_default_sidebar_layout', 'right' ),
 			'advanced_layout' => (bool) get_theme_mod( 'neve_advanced_layout_options', false ),

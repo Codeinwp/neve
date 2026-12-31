@@ -385,6 +385,11 @@ class Display_Fields {
 				return new WP_Error( 'neve_ability_field_unavailable', (string) $field['unavailable'], array( 'status' => 403 ) );
 			}
 
+			// An object without a device sends nothing.
+			if ( 'responsive_int' === $field['type'] && array() === $value ) {
+				continue;
+			}
+
 			$clean = self::sanitize_field( $field, $value, $group . '.' . $name );
 			if ( is_wp_error( $clean ) ) {
 				return $clean;
@@ -394,6 +399,29 @@ class Display_Fields {
 		}
 
 		return $mods;
+	}
+
+	/**
+	 * Whether a prepared per-device value only repeats the default of a theme mod that has no saved value.
+	 *
+	 * @param string $mod   Theme mod name.
+	 * @param mixed  $value Value from prepare_group().
+	 * @return bool
+	 */
+	public static function is_unsaved_default( $mod, $value ) {
+		if ( ! is_string( $value ) || false !== get_theme_mod( $mod ) ) {
+			return false;
+		}
+
+		foreach ( self::GROUPS as $group ) {
+			foreach ( self::get_fields( $group ) as $field ) {
+				if ( $mod === $field['mod'] && 'responsive_int' === $field['type'] ) {
+					return wp_json_encode( $field['default'] ) === $value;
+				}
+			}
+		}
+
+		return false;
 	}
 
 	/**
@@ -427,7 +455,7 @@ class Display_Fields {
 
 				return (int) $value;
 			case 'responsive_int':
-				if ( ! is_array( $value ) || empty( $value ) ) {
+				if ( ! is_array( $value ) ) {
 					return $invalid;
 				}
 

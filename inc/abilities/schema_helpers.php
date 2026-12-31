@@ -162,32 +162,21 @@ trait Schema_Helpers {
 	}
 
 	/**
-	 * Parse a responsive JSON theme_mod into a {mobile,tablet,desktop} array.
+	 * The container width per device, with the theme's defaults for devices that have none saved.
 	 *
-	 * @param string $theme_mod Theme mod name.
-	 * @param int    $default   Default value for each breakpoint.
-	 * @return array<mixed>
+	 * @return array{mobile: int, tablet: int, desktop: int}
 	 */
-	protected function get_responsive_theme_mod( $theme_mod, $default ) {
-		$default_json = wp_json_encode(
-			array(
-				'mobile'  => $default,
-				'tablet'  => $default,
-				'desktop' => $default,
-			)
+	protected function get_container_width() {
+		$defaults = array(
+			'mobile'  => 748,
+			'tablet'  => 992,
+			'desktop' => 1170,
 		);
 
-		$raw    = get_theme_mod( $theme_mod, $default_json );
-		$parsed = is_string( $raw ) ? json_decode( $raw, true ) : $raw;
+		$saved = get_theme_mod( 'neve_container_width' );
+		$saved = is_string( $saved ) ? json_decode( $saved, true ) : $saved;
+		$saved = is_array( $saved ) ? array_filter( $saved, 'is_numeric' ) : array();
 
-		if ( ! is_array( $parsed ) ) {
-			$parsed = array();
-		}
-
-		return array(
-			'mobile'  => isset( $parsed['mobile'] ) ? $parsed['mobile'] : $default,
-			'tablet'  => isset( $parsed['tablet'] ) ? $parsed['tablet'] : $default,
-			'desktop' => isset( $parsed['desktop'] ) ? $parsed['desktop'] : $default,
-		);
+		return array_map( 'intval', array_merge( $defaults, array_intersect_key( $saved, $defaults ) ) );
 	}
 }
