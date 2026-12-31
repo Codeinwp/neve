@@ -205,7 +205,7 @@ class Component_Settings {
 				return $refused;
 			}
 			// Only the keys sent change, as in neve/appearance-update.
-			$sent  = Abstract_Ability::without_empty_objects( $sent );
+			$sent  = Abstract_Ability::lift_device_units( $sent );
 			$value = self::merge( $sent, $current );
 			if ( $setting['json'] ) {
 				$value = wp_json_encode( $value );

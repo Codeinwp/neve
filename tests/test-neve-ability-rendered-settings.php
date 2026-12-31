@@ -121,6 +121,7 @@ class TestNeveAbilityRenderedSettings extends WP_UnitTestCase {
 			remove_theme_mod( $mod );
 		}
 		remove_theme_mod( 'hfg_header_layout_sidebar_height' );
+		remove_theme_mod( 'nav-icon_component_padding' );
 
 		parent::tear_down();
 	}
@@ -170,6 +171,39 @@ class TestNeveAbilityRenderedSettings extends WP_UnitTestCase {
 			$this->assertFalse( $this->set_mod( $key, $invalid )['success'] );
 		}
 		$this->assertSame( '1', get_theme_mod( $key ) );
+	}
+
+	/**
+	 * A unit sent inside a device's sides renders for settings and components.
+	 */
+	public function test_units_sent_per_device_render(): void {
+		$padding = array(
+			'mobile' => array(
+				'top'    => 7,
+				'right'  => 7,
+				'bottom' => 7,
+				'left'   => 7,
+				'unit'   => 'rem',
+			),
+		);
+
+		$this->assertTrue( $this->set_mod( 'neve_scroll_to_top_padding', $padding )['success'] );
+		$this->assertMatchesRegularExpression( '/scroll-to-top[^{]*{[^}]*--padding:\s*7rem;/', $this->get_frontend_css() );
+		remove_theme_mod( 'neve_scroll_to_top_padding' );
+		$this->assertStringNotContainsString( '7rem', $this->get_frontend_css() );
+
+		$result = wp_get_ability( 'neve/header-configure' )->execute(
+			array(
+				'components' => array(
+					array(
+						'component' => 'nav-icon',
+						'settings'  => array( 'component_padding' => $padding ),
+					),
+				),
+			)
+		);
+		$this->assertSame( array(), $result['warnings'] );
+		$this->assertMatchesRegularExpression( '/nav-icon[^{]*{[^}]*--padding:\s*7rem;/', $this->get_frontend_css() );
 	}
 
 	/**

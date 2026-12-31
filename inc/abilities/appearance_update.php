@@ -571,7 +571,7 @@ class Appearance_Update extends Abstract_Ability {
 
 			if ( ! empty( $cfg['padding'] ) && is_array( $cfg['padding'] ) ) {
 				$current = get_theme_mod( $mods['padding'], array() );
-				$padding = $this->lift_padding_units( $cfg['padding'] );
+				$padding = self::lift_device_units( $cfg['padding'] );
 				set_theme_mod( $mods['padding'], $this->rec_wp_parse_args( $padding, is_array( $current ) ? $current : array() ) );
 				$updated[] = $mods['padding'];
 			}
@@ -620,24 +620,6 @@ class Appearance_Update extends Abstract_Ability {
 				$updated[] = $mods['appearance'];
 			}
 		}
-	}
-
-	/**
-	 * Move the unit of each device to the `<device>-unit` key that the theme reads.
-	 *
-	 * @param array<string, array<string, int|float|string>> $padding Padding input, by device.
-	 * @return array<string, array<string, int|float|string>|string>
-	 */
-	private function lift_padding_units( array $padding ) {
-		foreach ( array( 'mobile', 'tablet', 'desktop' ) as $device ) {
-			if ( ! isset( $padding[ $device ]['unit'] ) ) {
-				continue;
-			}
-			$padding[ $device . '-unit' ] = $padding[ $device ]['unit'];
-			unset( $padding[ $device ]['unit'] );
-		}
-
-		return self::without_empty_objects( $padding );
 	}
 
 	/**

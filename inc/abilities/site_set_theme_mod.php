@@ -278,14 +278,14 @@ class Site_Set_Theme_Mod extends Abstract_Ability {
 	}
 
 	/**
-	 * Lightly sanitize a value, preserving structured (array) settings without their empty members.
+	 * Lightly sanitize a value, preserving structured (array) settings without their empty members and with device units where the theme reads them.
 	 *
 	 * @param mixed $value The incoming value.
 	 * @return mixed
 	 */
 	private function sanitize_value( $value ) {
 		if ( is_array( $value ) ) {
-			return map_deep( self::without_empty_objects( $value ), 'sanitize_text_field' );
+			return map_deep( self::lift_device_units( $value ), 'sanitize_text_field' );
 		}
 
 		if ( is_string( $value ) ) {
