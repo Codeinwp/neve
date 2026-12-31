@@ -116,7 +116,7 @@ abstract class Abstract_Ability {
 				'description'         => $this->get_description(),
 				'category'            => self::PREFIX,
 				'input_schema'        => $this->get_filtered_input_schema(),
-				'output_schema'       => $this->get_output_schema(),
+				'output_schema'       => $this->get_filtered_output_schema(),
 				'execute_callback'    => array( $this, 'execute' ),
 				'permission_callback' => array( $this, 'check_permission' ),
 				'meta'                => array(
@@ -156,7 +156,51 @@ abstract class Abstract_Ability {
 			$input = array();
 		}
 
-		return $this->run( $input );
+		$result = $this->run( $input );
+
+		return is_array( $result ) ? $this->prepare_properties( $result, $this->get_filtered_output_schema() ) : $result;
+	}
+
+	/**
+	 * Turn every empty array within the given depth into an object, so an empty array there must stand for a map. Filled arrays, lists included, stay arrays.
+	 *
+	 * @param mixed $value The value.
+	 * @param int   $depth Levels to convert, the value itself included.
+	 * @return mixed
+	 */
+	public static function empty_maps_to_objects( $value, int $depth = PHP_INT_MAX ) {
+		if ( ! is_array( $value ) || 0 === $depth ) {
+			return $value;
+		}
+
+		foreach ( $value as $key => $item ) {
+			$value[ $key ] = self::empty_maps_to_objects( $item, $depth - 1 );
+		}
+
+		return array() === $value ? new \stdClass() : $value;
+	}
+
+	/**
+	 * Turn the maps a schema declares into objects where JSON would encode them as arrays, e.g. when empty.
+	 *
+	 * @param array<mixed> $values Values to prepare.
+	 * @param array<mixed> $schema Their JSON schema.
+	 * @return array<mixed>
+	 */
+	private function prepare_properties( array $values, array $schema ): array {
+		$properties = isset( $schema['properties'] ) ? $schema['properties'] : array();
+
+		foreach ( $properties as $name => $property ) {
+			$types = isset( $property['type'] ) ? (array) $property['type'] : array();
+			if ( ! isset( $values[ $name ] ) || ! is_array( $values[ $name ] ) || ! in_array( 'object', $types, true ) || in_array( 'array', $types, true ) ) {
+				continue;
+			}
+
+			$value           = $this->prepare_properties( $values[ $name ], $property );
+			$values[ $name ] = array_values( $value ) === $value ? (object) $value : $value;
+		}
+
+		return $values;
 	}
 
 	/**
@@ -429,6 +473,23 @@ abstract class Abstract_Ability {
 	}
 
 	/**
+	 * Output schema, after extensions had a chance to declare the fields they add to the reply.
+	 *
+	 * @return array<mixed>
+	 */
+	private function get_filtered_output_schema(): array {
+		/**
+		 * Filters the output schema of a Neve ability.
+		 *
+		 * An empty PHP array is sent as a JSON array unless its field is declared here with the type "object".
+		 *
+		 * @param array<mixed> $schema The JSON schema.
+		 * @param string       $id     The ability slug, without the "neve/" prefix.
+		 */
+		return (array) apply_filters( 'neve_ability_output_schema', $this->get_output_schema(), $this->get_id() );
+	}
+
+	/**
 	 * Validate or apply a field that is implemented by Neve Pro.
 	 *
 	 * Neve Pro answers through the `neve_ability_pro_field` filter. When nothing
@@ -467,6 +528,27 @@ abstract class Abstract_Ability {
 		}
 
 		return $result;
+	}
+
+	/**
+	 * Drop nested objects that hold no value, at any depth: stored, they would replace the theme default.
+	 *
+	 * @param array<mixed> $values Input values.
+	 * @return array<mixed>
+	 */
+	public static function without_empty_objects( array $values ) {
+		foreach ( $values as $key => $value ) {
+			if ( ! is_array( $value ) ) {
+				continue;
+			}
+
+			$values[ $key ] = self::without_empty_objects( $value );
+			if ( empty( $values[ $key ] ) ) {
+				unset( $values[ $key ] );
+			}
+		}
+
+		return $values;
 	}
 
 	/**

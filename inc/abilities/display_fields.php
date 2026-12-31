@@ -219,6 +219,27 @@ class Display_Fields {
 	}
 
 	/**
+	 * Names of the fields of a group that hold a map.
+	 *
+	 * @param string $group Group name; one without display fields has none.
+	 * @return list<string>
+	 */
+	public static function get_map_fields( string $group ): array {
+		if ( ! in_array( $group, self::GROUPS, true ) ) {
+			return array();
+		}
+
+		$maps = array();
+		foreach ( self::get_fields( $group ) as $name => $field ) {
+			if ( isset( $field['type'] ) && 'responsive_int' === $field['type'] ) {
+				$maps[] = (string) $name;
+			}
+		}
+
+		return $maps;
+	}
+
+	/**
 	 * JSON schema for a group.
 	 *
 	 * @param string $group       Group name.
@@ -385,6 +406,11 @@ class Display_Fields {
 				return new WP_Error( 'neve_ability_field_unavailable', (string) $field['unavailable'], array( 'status' => 403 ) );
 			}
 
+			// An object without a device sends nothing.
+			if ( 'responsive_int' === $field['type'] && array() === $value ) {
+				continue;
+			}
+
 			$clean = self::sanitize_field( $field, $value, $group . '.' . $name );
 			if ( is_wp_error( $clean ) ) {
 				return $clean;
@@ -394,6 +420,29 @@ class Display_Fields {
 		}
 
 		return $mods;
+	}
+
+	/**
+	 * Whether a prepared per-device value only repeats the default of a theme mod that has no saved value.
+	 *
+	 * @param string $mod   Theme mod name.
+	 * @param mixed  $value Value from prepare_group().
+	 * @return bool
+	 */
+	public static function is_unsaved_default( $mod, $value ) {
+		if ( ! is_string( $value ) || false !== get_theme_mod( $mod ) ) {
+			return false;
+		}
+
+		foreach ( self::GROUPS as $group ) {
+			foreach ( self::get_fields( $group ) as $field ) {
+				if ( $mod === $field['mod'] && 'responsive_int' === $field['type'] ) {
+					return wp_json_encode( $field['default'] ) === $value;
+				}
+			}
+		}
+
+		return false;
 	}
 
 	/**
@@ -427,7 +476,7 @@ class Display_Fields {
 
 				return (int) $value;
 			case 'responsive_int':
-				if ( ! is_array( $value ) || empty( $value ) ) {
+				if ( ! is_array( $value ) ) {
 					return $invalid;
 				}
 
