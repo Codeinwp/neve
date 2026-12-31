@@ -208,6 +208,17 @@ if ( ! function_exists( 'is_product' ) ) {
 	}
 }
 
+if ( ! function_exists( 'is_product_category' ) ) {
+	/**
+	 * Stand-in for the product category conditional tag.
+	 *
+	 * @return bool
+	 */
+	function is_product_category() {
+		return false;
+	}
+}
+
 if ( ! function_exists( 'is_account_page' ) ) {
 	/**
 	 * Stand-in for the account page conditional tag.
