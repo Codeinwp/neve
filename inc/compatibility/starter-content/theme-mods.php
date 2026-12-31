@@ -365,33 +365,6 @@ return array(
 		'tablet-unit'  => 'px',
 		'desktop-unit' => 'px',
 	),
-	'neve_secondary_button_padding'                =>
-	array(
-		'mobile'       =>
-		array(
-			'top'    => '12',
-			'right'  => '24',
-			'bottom' => '12',
-			'left'   => '24',
-		),
-		'tablet'       =>
-		array(
-			'top'    => '12',
-			'right'  => '24',
-			'bottom' => '12',
-			'left'   => '24',
-		),
-		'desktop'      =>
-		array(
-			'top'    => '12',
-			'right'  => '24',
-			'bottom' => '12',
-			'left'   => '24',
-		),
-		'mobile-unit'  => 'px',
-		'tablet-unit'  => 'px',
-		'desktop-unit' => 'px',
-	),
 	'neve_blog_list_alternative_layout'            => true,
 	'neve_h4_typeface_general'                     =>
 	array(
@@ -608,22 +581,6 @@ return array(
 			'desktop' => 1.6,
 		),
 		'textTransform' => 'capitalize',
-	),
-	'neve_secondary_button_typeface'               =>
-	array(
-		'fontSize' =>
-		array(
-			'suffix'  =>
-			array(
-				'mobile'  => 'px',
-				'tablet'  => 'px',
-				'desktop' => 'px',
-			),
-			'mobile'  => '14',
-			'tablet'  => '14',
-			'desktop' => '16',
-		),
-		'flag'     => false,
 	),
 	'neve_fallback_font_family'                    => 'Arial, Helvetica, sans-serif',
 	'neve_form_fields_padding'                     =>

@@ -258,6 +258,27 @@ class TestNeveSecondaryButtonStyles extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Every secondary button setting in the starter content changes the generated CSS.
+	 */
+	public function test_starter_content_stores_only_rendered_secondary_settings(): void {
+		$mods = array_filter(
+			require get_template_directory() . '/inc/compatibility/starter-content/theme-mods.php',
+			static function ( string $key ): bool {
+				return 0 === strpos( $key, 'neve_secondary_button_' );
+			},
+			ARRAY_FILTER_USE_KEY
+		);
+		$this->assertNotEmpty( $mods );
+		$default = $this->get_frontend_css();
+
+		foreach ( $mods as $key => $value ) {
+			set_theme_mod( $key, $value );
+			$this->assertNotSame( $default, $this->get_frontend_css(), $key );
+			remove_theme_mod( $key );
+		}
+	}
+
+	/**
 	 * An outline button's border is taken out of its padding.
 	 */
 	public function test_outline_border_is_taken_out_of_the_padding(): void {
