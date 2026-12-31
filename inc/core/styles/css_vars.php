@@ -272,8 +272,8 @@ trait Css_Vars {
 	/**
 	 * Get the secondary button padding for a device. Sides that are not set keep the shared value and unit.
 	 *
-	 * @param array<string, array<string, int|float|string>> $padding Secondary padding, by device.
-	 * @param string                                         $device  Device name.
+	 * @param array<string, array<string, int|float|string>|string> $padding Secondary padding, by device, with the `<device>-unit` keys.
+	 * @param string                                                $device  Device name.
 	 *
 	 * @return string Empty when the shared padding rule already covers the device.
 	 */
@@ -292,7 +292,7 @@ trait Css_Vars {
 		}
 
 		$own          = isset( $padding[ $device ] ) ? (array) $padding[ $device ] : [];
-		$unit         = Css_Prop::css_unit( isset( $own['unit'] ) ? $own['unit'] : 'px' );
+		$unit         = Css_Prop::get_unit_responsive( [ Dynamic_Selector::META_KEY => Config::MODS_BUTTON_SECONDARY_CUSTOM_PADDING ], $device );
 		$fallback     = $this->get_shared_padding_sides( $shared, $shared_device );
 		$border_width = $this->get_secondary_button_border_width();
 		$sides        = [];

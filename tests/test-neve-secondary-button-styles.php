@@ -236,6 +236,28 @@ class TestNeveSecondaryButtonStyles extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Padding renders in the unit sent with each device.
+	 */
+	public function test_padding_uses_the_unit_that_was_sent(): void {
+		set_theme_mod( 'neve_secondary_button_appearance', array( 'type' => 'fill' ) );
+		$padding = array(
+			'desktop' => array(
+				'top'    => 1,
+				'right'  => 2,
+				'bottom' => 1,
+				'left'   => 2,
+				'unit'   => 'em',
+			),
+		);
+		$result  = wp_get_ability( 'neve/appearance-update' )->execute( array( 'buttons' => array( 'primary' => array( 'padding' => $padding ) ) ) );
+		$this->assertIsArray( $result );
+		$this->assertSame( '1em 2em', $this->last_value( $this->get_frontend_css(), '--primarybtnpadding' ) );
+
+		$this->update_secondary( array( 'padding' => array( 'desktop' => array( 'left' => 40 ) ) ) );
+		$this->assertSame( '1em 2em 1em 40px', $this->last_value( $this->get_frontend_css(), '--secondarybtnpadding' ) );
+	}
+
+	/**
 	 * An outline button's border is taken out of its padding.
 	 */
 	public function test_outline_border_is_taken_out_of_the_padding(): void {
