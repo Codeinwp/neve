@@ -370,6 +370,9 @@ class Frontend extends Generator {
 		$this->add_fixed_aligned_inner_width( '.container', $this->get_contained_max_width( 100 ) );
 		// The stylesheet removes the container limit in full-width builder rows.
 		$this->add_fixed_aligned_inner_width( '.layout-fullwidth .container', 'max-width:none' );
+		// A post card limits its blocks, whatever the width of the list column.
+		$this->add_fixed_rule( '.excerpt-wrap:has(.alignfull, .alignwide)', 'container-type', 'container-type:inline-size' );
+		$this->add_fixed_aligned_inner_width( '.excerpt-wrap', 'max-width:min(100%, 100cqw) !important' );
 
 		$is_advanced_on = Mods::get( Config::MODS_ADVANCED_LAYOUT_OPTIONS, true );
 		if ( ! $is_advanced_on ) {
@@ -550,8 +553,21 @@ class Frontend extends Generator {
 	 * @return void
 	 */
 	private function add_fixed_aligned_inner_width( string $container, string $declaration ) {
-		$this->_subscribers[ $this->get_aligned_inner_selector( [ $container ] ) ] = [
-			Config::CSS_PROP_MAX_WIDTH => [
+		$this->add_fixed_rule( $this->get_aligned_inner_selector( [ $container ] ), Config::CSS_PROP_MAX_WIDTH, $declaration );
+	}
+
+	/**
+	 * Print a declaration that no setting changes.
+	 *
+	 * @param string $selector    CSS selector.
+	 * @param string $property    CSS property.
+	 * @param string $declaration The full declaration.
+	 *
+	 * @return void
+	 */
+	private function add_fixed_rule( string $selector, string $property, string $declaration ) {
+		$this->_subscribers[ $selector ] = [
+			$property => [
 				Dynamic_Selector::META_KEY    => Config::MODS_CONTAINER_WIDTH,
 				Dynamic_Selector::META_FILTER => function ( $css_prop, $value, $meta, $device ) use ( $declaration ) {
 					return $declaration;

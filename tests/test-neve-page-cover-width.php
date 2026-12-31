@@ -41,6 +41,7 @@ class TestNevePageCoverWidth extends WP_UnitTestCase {
 		remove_theme_mod( Config::MODS_SINGLE_CONTENT_WIDTH );
 		remove_theme_mod( Config::MODS_CONTAINER_WIDTH );
 		remove_theme_mod( Config::MODS_ADVANCED_LAYOUT_OPTIONS );
+		remove_theme_mod( 'neve_post_excerpt_length' );
 		Mods::$no_cache = $this->previous_no_cache;
 		parent::tear_down();
 	}
@@ -130,6 +131,50 @@ class TestNevePageCoverWidth extends WP_UnitTestCase {
 
 		$this->assertSame( [ self::contained( 100 ) ], $this->get_widths( '.container' ) );
 		$this->assertSame( [ 'none' ], $this->get_widths( '.layout-fullwidth .container' ) );
+	}
+
+	/**
+	 * Settings of a post list whose cards show the full content.
+	 *
+	 * @return array<string, array{0: bool, 1: string}>
+	 */
+	public function data_card_lists(): array {
+		return [
+			'blog and search grid'                      => [ true, 'post' ],
+			'blog and search grid, Advanced Layout off' => [ false, 'post' ],
+			'download grid'                             => [ true, 'download' ],
+		];
+	}
+
+	/**
+	 * Blocks in a post card are limited by the card, not by the list column.
+	 *
+	 * @dataProvider data_card_lists
+	 *
+	 * @param bool   $advanced_layout Whether Advanced Layout is on.
+	 * @param string $post_type       Post type of the cards.
+	 */
+	public function test_card_limits_its_blocks( bool $advanced_layout, string $post_type ): void {
+		set_theme_mod( Config::MODS_ADVANCED_LAYOUT_OPTIONS, $advanced_layout );
+		set_theme_mod( Config::MODS_ARCHIVE_CONTENT_WIDTH, 60 );
+		set_theme_mod( 'neve_post_excerpt_length', 300 );
+		$GLOBALS['post'] = self::factory()->post->create_and_get(
+			[
+				'post_type'    => $post_type,
+				'post_content' => '<div class="alignfull">Card content</div>',
+			]
+		);
+		setup_postdata( $GLOBALS['post'] );
+
+		ob_start();
+		get_template_part( 'download' === $post_type ? 'template-parts/content-download-archive' : 'template-parts/content' );
+		$card = (string) ob_get_clean();
+		wp_reset_postdata();
+
+		$this->assertMatchesRegularExpression( '/<div class="excerpt-wrap[^>]*>\s*<div class="alignfull">/', $card );
+		$this->assertSame( [ 'min(100%, 100cqw) !important' ], $this->get_widths( '.excerpt-wrap' ) );
+		$this->assertSame( [ 'min(100%, 100cqw) !important' ], $this->get_widths( '.excerpt-wrap', 'alignwide' ) );
+		$this->assertMatchesRegularExpression( '/^\s*\.excerpt-wrap:has\(\.alignfull, \.alignwide\)\s*\{\s*container-type:inline-size/m', (string) ( new Frontend() )->generate() );
 	}
 
 	/**

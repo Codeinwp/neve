@@ -91,7 +91,7 @@ test.describe('Aligned block content', () => {
 		);
 		await page.goto('/?s=Cover+width+list&test_name=alignedContentList');
 
-		const column = await getContentBox(page, '.nv-index-posts');
+		const column = await getBox(page, '.nv-index-posts .excerpt-wrap');
 		for (const block of ['cover', 'group']) {
 			expectSameBox(
 				await getBox(page, `.wp-block-${block}.alignfull`, INNER),
@@ -99,6 +99,69 @@ test.describe('Aligned block content', () => {
 			);
 		}
 	});
+
+	for (const { layout, list, url } of [
+		{ layout: 'grid', list: 'blog', url: '/?' },
+		{ layout: 'grid', list: 'search', url: '/?s=Card+grid+search&' },
+		{ layout: 'covers', list: 'blog', url: '/?' },
+	]) {
+		test(`stays inside its card in a ${layout} ${list} list`, async ({
+			page,
+			request,
+			baseURL,
+		}) => {
+			const title = `Card ${layout} ${list}`;
+			await createContent(
+				request,
+				'posts',
+				title,
+				`${CONTENT}${cover('full', 'top left').replace(
+					'Cover content',
+					'Cover content '.repeat(40)
+				)}`
+			);
+			await setCustomizeSettings(
+				'alignedContentCard',
+				{
+					...LIST_SETTINGS,
+					neve_blog_archive_layout: layout,
+					neve_grid_layout: '{"desktop":3,"tablet":2,"mobile":1}',
+				},
+				{ request, baseURL }
+			);
+			await page.goto(`${url}test_name=alignedContentCard`);
+
+			const card = `.posts-wrapper > article:has-text("${title}")`;
+			const column = await getBox(page, '.nv-index-posts');
+			const content = await getBox(page, `${card} .excerpt-wrap`);
+			expect(content.width).toBeGreaterThan(column.width / 4);
+			expect(content.width).toBeLessThan(column.width / 3);
+
+			for (const align of ['full', 'wide']) {
+				for (const block of ['cover', 'group']) {
+					expectSameBox(
+						await getBox(
+							page,
+							`${card} .wp-block-${block}.align${align}:not(.is-position-top-left)`,
+							INNER
+						),
+						content
+					);
+				}
+			}
+			const background = await getBox(
+				page,
+				`${card} .alignfull.is-position-top-left`
+			);
+			const positioned = await getBox(
+				page,
+				`${card} .is-position-top-left`,
+				INNER
+			);
+			expect(background.width).toBeGreaterThan(column.width);
+			expect(positioned.width).toBeLessThanOrEqual(content.width + 1);
+		});
+	}
 
 	test('uses the container width in the featured post', async ({
 		page,
@@ -127,7 +190,7 @@ test.describe('Aligned block content', () => {
 
 		expectSameBox(
 			await getBox(page, '.nv-ft-post .wp-block-cover.alignfull', INNER),
-			await getContentBox(page, '.archive-container')
+			await getBox(page, '.nv-ft-post .excerpt-wrap:has(.wp-block-cover)')
 		);
 	});
 
@@ -359,7 +422,8 @@ test.describe('Aligned block content in the Customizer preview', () => {
 		page: Page,
 		preview: Frame,
 		setting: string,
-		column: string
+		column: string,
+		card = ''
 	): Promise<void> => {
 		const initial = await getBox(preview, column);
 		await setSetting(page, setting, 60);
@@ -368,7 +432,9 @@ test.describe('Aligned block content in the Customizer preview', () => {
 			.toBeLessThan(initial.width);
 		expectSameBox(
 			await getBox(preview, '.wp-block-cover.alignfull', INNER),
-			await getContentBox(preview, column)
+			card
+				? await getBox(preview, card)
+				: await getContentBox(preview, column)
 		);
 	};
 
@@ -488,11 +554,12 @@ test.describe('Aligned block content in the Customizer preview', () => {
 				page,
 				preview,
 				'neve_blog_archive_content_width',
-				'.nv-index-posts'
+				'.nv-index-posts',
+				'.nv-index-posts .excerpt-wrap'
 			);
 			expectSameBox(
 				await getBox(preview, '.wp-block-cover.alignwide', INNER),
-				await getContentBox(preview, '.nv-index-posts')
+				await getBox(preview, '.nv-index-posts .excerpt-wrap')
 			);
 		});
 	}
