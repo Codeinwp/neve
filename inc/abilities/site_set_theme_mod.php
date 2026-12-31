@@ -52,6 +52,13 @@ class Site_Set_Theme_Mod extends Abstract_Ability {
 	);
 
 	/**
+	 * Keys of the maps among Neve's own settings, component settings aside. Its lists (element orders, meta fields, icons, font variants) end otherwise.
+	 *
+	 * @var string
+	 */
+	const MAP_KEY_PATTERN = '/^(neve|hfg|nav-icon)_(.+_)?(alignment|appearance|background|colors|height|layout|margin|padding|position|radius|size|spacing|typeface|typeface_general|vspacing|width)$/';
+
+	/**
 	 * Allowlisted keys that hold text or markup rather than CSS values.
 	 */
 	const TEXT_KEYS = array( 'nav-icon_svg_menu_icon', 'nav-icon_menu_label' );
@@ -97,11 +104,24 @@ class Site_Set_Theme_Mod extends Abstract_Ability {
 		/**
 		 * Filters the theme_mods reachable through neve/site-set-theme-mod.
 		 *
+		 * Declare an added key that is not a Neve setting and holds a map with
+		 * the `neve_ability_theme_mod_is_map` filter, so it is an object when empty.
+		 *
 		 * @param string[] $allowlist Theme mod keys.
 		 */
 		$list = (array) apply_filters( 'neve_abilities_theme_mod_allowlist', self::ALLOWLIST );
 
 		return array_values( array_unique( $list ) );
+	}
+
+	/**
+	 * Whether a theme mod holds a map, so its empty value is a JSON object.
+	 *
+	 * @param string $key Theme mod key.
+	 * @return bool
+	 */
+	private function holds_map( string $key ): bool {
+		return Component_Settings::holds_map( $key, 1 === preg_match( self::MAP_KEY_PATTERN, $key ) );
 	}
 
 	/**
@@ -193,10 +213,12 @@ class Site_Set_Theme_Mod extends Abstract_Ability {
 			}
 		}
 
+		$saved = get_theme_mod( $key );
+
 		return array(
 			'success' => true,
 			'key'     => $key,
-			'value'   => get_theme_mod( $key ),
+			'value'   => $this->holds_map( $key ) ? self::empty_maps_to_objects( $saved ) : $saved,
 		);
 	}
 
