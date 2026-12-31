@@ -102,13 +102,32 @@ class TestNeveSecondaryButtonStyles extends WP_UnitTestCase {
 		);
 		$after = $this->get_frontend_css();
 
-		$this->assertSame( array( '1.5em', '24px' ), $this->values( $after, '--secondarybtnfs' ) );
+		$this->assertSame( array( '1.5em', 'initial', '24px' ), $this->values( $after, '--secondarybtnfs' ) );
 		$this->assertSame( array( '300' ), $this->values( $after, '--secondarybtnfontweight' ) );
 		$this->assertSame( array( 'uppercase' ), $this->values( $after, '--secondarybtntexttransform' ) );
 		$this->assertSame(
 			$this->without_spaces( $before ),
 			preg_replace( '/--secondarybtn(?:fs|fontweight|texttransform):[^;}]*;/', '', $this->without_spaces( $after ) )
 		);
+	}
+
+	/**
+	 * A device without a secondary size goes back to the shared size instead of the smaller device's.
+	 */
+	public function test_unset_device_uses_the_shared_size(): void {
+		set_theme_mod( 'neve_button_typeface', array( 'fontSize' => $this->devices( 15 ) + array( 'suffix' => $this->devices( 'px' ) ) ) );
+		$this->update_secondary(
+			array(
+				'fontSize' => array(
+					'mobile'  => 24,
+					'desktop' => 30,
+				),
+			)
+		);
+		$css = $this->get_frontend_css();
+
+		$this->assertSame( array( '24px', 'initial', '30px' ), $this->values( $css, '--secondarybtnfs' ) );
+		$this->assertSame( array( '15px', '15px', '15px' ), $this->values( $css, '--btnfs' ) );
 	}
 
 	/**
@@ -175,6 +194,45 @@ class TestNeveSecondaryButtonStyles extends WP_UnitTestCase {
 		$this->update_secondary( array( 'padding' => array( 'desktop' => array( 'left' => 40 ) ) ) );
 
 		$this->assertSame( '1rem 1rem 1rem 40px', $this->last_value( $this->get_frontend_css(), '--secondarybtnpadding' ) );
+	}
+
+	/**
+	 * Unset sides and devices keep the primary value that applies there, also when it comes from a smaller device.
+	 *
+	 * @dataProvider sparse_paddings
+	 *
+	 * @param array<string, array<string, int>|string> $primary   Saved primary padding.
+	 * @param array<string, array<string, int>>        $secondary Secondary padding input.
+	 * @param list<string>                             $expected  Printed secondary values, smallest device first.
+	 */
+	public function test_sparse_padding_keeps_the_primary_value_of_the_device( array $primary, array $secondary, array $expected ): void {
+		set_theme_mod( 'neve_secondary_button_appearance', array( 'type' => 'fill' ) );
+		set_theme_mod( 'neve_button_padding', $primary );
+		$this->update_secondary( array( 'padding' => $secondary ) );
+
+		$this->assertSame( $expected, $this->values( $this->get_frontend_css(), '--secondarybtnpadding' ) );
+	}
+
+	/**
+	 * Paddings saved for some devices only.
+	 *
+	 * @return array<string, array{array<string, array<string, int>|string>, array<string, array<string, int>>, list<string>}>
+	 */
+	public function sparse_paddings(): array {
+		$mobile  = array(
+			'mobile'      => $this->sides( 2 ),
+			'mobile-unit' => 'rem',
+		);
+		$desktop = array(
+			'desktop'      => $this->sides( 2 ),
+			'desktop-unit' => 'rem',
+		);
+
+		return array(
+			'primary on mobile, secondary on desktop' => array( $mobile, array( 'desktop' => array( 'left' => 40 ) ), array( '2rem', '2rem 2rem 2rem 2rem', '2rem 2rem 2rem 40px' ) ),
+			'primary and secondary on mobile'         => array( $mobile, array( 'mobile' => array( 'left' => 40 ) ), array( '2rem', '2rem 2rem 2rem 40px', '2rem 2rem 2rem 2rem', '2rem 2rem 2rem 2rem' ) ),
+			'primary on desktop, secondary on mobile' => array( $desktop, array( 'mobile' => array( 'left' => 40 ) ), array( '7px 12px 7px 40px', 'initial', '2rem' ) ),
+		);
 	}
 
 	/**

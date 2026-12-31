@@ -114,4 +114,37 @@ test.describe('Secondary button styles', () => {
 			padding: '13px 40px',
 		});
 	});
+
+	test('keep the shared size on a device without a secondary size', async ({
+		page,
+		request,
+		baseURL,
+	}) => {
+		const { id, link } = await createButtonsPage(request);
+		pageId = id;
+
+		await setCustomizeSettings(
+			'secondaryButtonSparse',
+			{
+				...SHARED_TYPOGRAPHY,
+				neve_secondary_button_custom_typeface: {
+					fontSize: { mobile: 24, desktop: 30 },
+				},
+			},
+			{ request, baseURL }
+		);
+		await page.goto(`${link}?test_name=secondaryButtonSparse`);
+
+		for (const [width, fontSize] of [
+			[400, '24px'],
+			[800, '15px'],
+			[1280, '30px'],
+		] as const) {
+			await page.setViewportSize({ width, height: 800 });
+			// The button's font size may be animated.
+			await expect
+				.poll(async () => (await getStyle(page, 'secondary')).fontSize)
+				.toBe(fontSize);
+		}
+	});
 });
