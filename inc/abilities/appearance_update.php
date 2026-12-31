@@ -11,6 +11,8 @@
 
 namespace Neve\Abilities;
 
+use Neve\Core\Settings\Config;
+
 /**
  * Class Appearance_Update
  *
@@ -537,8 +539,8 @@ class Appearance_Update extends Abstract_Ability {
 				'appearance' => 'neve_button_appearance',
 			),
 			'secondary' => array(
-				'padding'    => 'neve_secondary_button_padding',
-				'typeface'   => 'neve_secondary_button_typeface',
+				'padding'    => Config::MODS_BUTTON_SECONDARY_CUSTOM_PADDING,
+				'typeface'   => Config::MODS_BUTTON_SECONDARY_CUSTOM_TYPEFACE,
 				'appearance' => 'neve_secondary_button_appearance',
 			),
 		);

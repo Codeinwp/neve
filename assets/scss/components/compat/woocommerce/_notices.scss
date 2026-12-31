@@ -18,6 +18,7 @@
 	text-align: start;
 	padding: 15px 15px 15px 45px;
 	--btnfs: $text-sm;
+	--secondarybtnfs: $text-sm;
 	--primarybtnpadding: 10px 15px;
 	--primarybtnborderwidth: 3px;
 	--primarybtncolor: #fff;
@@ -69,6 +70,7 @@ $blockNotices: (
 
 .neve-main .wc-block-components-notice-banner {
 	--btnfs: $text-sm;
+	--secondarybtnfs: $text-sm;
 	--primarybtnpadding: 10px 15px;
 	--primarybtnborderwidth: 3px;
 	--primarybtncolor: #fff;

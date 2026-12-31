@@ -803,6 +803,7 @@ class Frontend extends Generator {
 			'key'      => 'neve_form_button_type',
 			'override' => 'var(--secondarybtnhovercolor)',
 		];
+		$this->setup_secondary_form_button_typography();
 
 		$mod_key_secondary = Config::MODS_BUTTON_SECONDARY_STYLE;
 		$default_secondary = Mods::get_alternative_mod_default( Config::MODS_BUTTON_SECONDARY_STYLE );
@@ -824,6 +825,30 @@ class Frontend extends Generator {
 			'key'      => 'neve_form_button_type',
 			'override' => 'var(--secondarybtnhovercolor)',
 		];
+	}
+
+	/**
+	 * Apply the secondary button typography to form buttons. Values that are not set print nothing.
+	 *
+	 * @return void
+	 */
+	private function setup_secondary_form_button_typography() {
+		$typeface = Mods::get( Config::MODS_BUTTON_SECONDARY_CUSTOM_TYPEFACE, [] );
+		$styles   = [
+			'fontSize'      => [ Config::CSS_PROP_FONT_SIZE, 'var(--secondarybtnfs, var(--btnfs, var(--bodyfontsize)))' ],
+			'fontWeight'    => [ Config::CSS_PROP_FONT_WEIGHT, 'var(--secondarybtnfontweight, var(--btnfontweight, 700))' ],
+			'textTransform' => [ Config::CSS_PROP_TEXT_TRANSFORM, 'var(--secondarybtntexttransform, var(--btntexttransform, none))' ],
+		];
+
+		foreach ( $styles as $key => list( $css_prop, $css_value ) ) {
+			if ( empty( $typeface[ $key ] ) ) {
+				continue;
+			}
+			$this->_subscribers[ Config::CSS_SELECTOR_FORM_BUTTON ][ $css_prop ] = [
+				'key'      => 'neve_form_button_type',
+				'override' => $css_value,
+			];
+		}
 	}
 
 	/**

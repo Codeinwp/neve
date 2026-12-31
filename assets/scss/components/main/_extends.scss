@@ -76,11 +76,11 @@
 	border-radius: var(--secondarybtnborderradius, 3px);
 	padding: var(--secondarybtnpadding, 7px 12px);
 
-	font-weight: var(--btnfontweight, 700);
-	font-size: var(--btnfs, var(--bodyfontsize));
+	font-weight: var(--secondarybtnfontweight, var(--btnfontweight, 700));
+	font-size: var(--secondarybtnfs, var(--btnfs, var(--bodyfontsize)));
 	line-height: var(--btnlineheight, 1.6);
 	letter-spacing: var(--btnletterspacing);
-	text-transform: var(--btntexttransform, none);
+	text-transform: var(--secondarybtntexttransform, var(--btntexttransform, none));
 }
 
 %nv-button-secondary-hover {
@@ -97,11 +97,11 @@
 	border-width: var(--secondarybtnborderwidth, 0);
 	padding: var(--secondarybtnpadding, 7px 12px);
 
-	font-weight: var(--btnfontweight, 700);
-	font-size: var(--btnfs, var(--bodyfontsize));
+	font-weight: var(--secondarybtnfontweight, var(--btnfontweight, 700));
+	font-size: var(--secondarybtnfs, var(--btnfs, var(--bodyfontsize)));
 	line-height: var(--btnlineheight, 1.6);
 	letter-spacing: var(--btnletterspacing, var(--bodyletterspacing));
-	text-transform: var(--btntexttransform, none);
+	text-transform: var(--secondarybtntexttransform, var(--btntexttransform, none));
 }
 
 // Form Fields

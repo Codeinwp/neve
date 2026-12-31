@@ -220,7 +220,102 @@ trait Css_Vars {
 			Dynamic_Selector::META_KEY => $mod_key_primary . '.fontWeight',
 		];
 
-		return $rules;
+		return array_merge( $rules, $this->get_secondary_button_rules() );
+	}
+
+	/**
+	 * Get the rules that apply only to the secondary button. Unset values print nothing, so the shared button values apply.
+	 *
+	 * @return array<string, array<string, mixed>>
+	 */
+	private function get_secondary_button_rules() {
+		$typeface = Config::MODS_BUTTON_SECONDARY_CUSTOM_TYPEFACE;
+
+		return [
+			'--secondarybtnpadding'       => [
+				Dynamic_Selector::META_KEY           => Config::MODS_BUTTON_SECONDARY_CUSTOM_PADDING,
+				Dynamic_Selector::META_IS_RESPONSIVE => true,
+				Dynamic_Selector::META_FILTER        => function ( $css_prop, $value, $meta, $device ) {
+					return is_array( $value ) ? $css_prop . ':' . $this->get_secondary_button_padding( $value, $device ) . ';' : '';
+				},
+			],
+			'--secondarybtnfs'            => [
+				Dynamic_Selector::META_KEY           => $typeface . '.fontSize',
+				Dynamic_Selector::META_IS_RESPONSIVE => true,
+				Dynamic_Selector::META_SUFFIX        => 'px',
+			],
+			'--secondarybtntexttransform' => [
+				Dynamic_Selector::META_KEY => $typeface . '.textTransform',
+			],
+			'--secondarybtnfontweight'    => [
+				Dynamic_Selector::META_KEY    => $typeface . '.fontWeight',
+				Dynamic_Selector::META_FILTER => function ( $css_prop, $value ) {
+					// 'none' is the reset choice, not a CSS weight.
+					return is_numeric( $value ) ? $css_prop . ':' . $value . ';' : '';
+				},
+			],
+		];
+	}
+
+	/**
+	 * Get the secondary button padding for a device. Sides that are not set keep the primary button's value and unit.
+	 *
+	 * @param array{top?: int|float, right?: int|float, bottom?: int|float, left?: int|float, unit?: string} $padding Secondary padding of the device.
+	 * @param string                                                                                         $device  Device name.
+	 *
+	 * @return string
+	 */
+	private function get_secondary_button_padding( $padding, $device ) {
+		$primary_meta = [
+			Dynamic_Selector::META_KEY           => Config::MODS_BUTTON_PRIMARY_PADDING,
+			Dynamic_Selector::META_DEFAULT       => Mods::get_alternative_mod_default( Config::MODS_BUTTON_PRIMARY_PADDING ),
+			Dynamic_Selector::META_IS_RESPONSIVE => true,
+			Dynamic_Selector::META_SUFFIX        => 'responsive_unit',
+		];
+		$primary      = Mods::to_json( Config::MODS_BUTTON_PRIMARY_PADDING, $primary_meta[ Dynamic_Selector::META_DEFAULT ] );
+		$primary      = isset( $primary[ $device ] ) ? (array) $primary[ $device ] : [];
+		$primary_unit = Css_Prop::get_suffix( $primary_meta, $device, $primary, '--btnpadding' );
+		$unit         = Css_Prop::css_unit( isset( $padding['unit'] ) ? $padding['unit'] : 'px' );
+		$border_width = $this->get_secondary_button_border_width();
+		$sides        = [];
+
+		foreach ( Config::$directional_keys as $side ) {
+			$size   = $this->get_padding_side( $padding, $side, $unit, $this->get_padding_side( $primary, $side, $primary_unit, '0px' ) );
+			$border = isset( $border_width[ $side ] ) ? absint( $border_width[ $side ] ) : 0;
+
+			$sides[] = $border > 0 ? 'calc(' . $size . ' - ' . $border . 'px)' : $size;
+		}
+
+		return implode( ' ', $sides );
+	}
+
+	/**
+	 * Get one side of a padding value with its unit.
+	 *
+	 * @param array<string, int|float|string> $padding  Padding of one device.
+	 * @param string                          $side     Side name.
+	 * @param string                          $unit     CSS unit.
+	 * @param string                          $fallback Size to use when the side is not set.
+	 *
+	 * @return string
+	 */
+	private function get_padding_side( $padding, $side, $unit, $fallback ) {
+		return isset( $padding[ $side ] ) && is_numeric( $padding[ $side ] ) ? $padding[ $side ] . $unit : $fallback;
+	}
+
+	/**
+	 * Get the border width that the secondary button padding has to make room for.
+	 *
+	 * @return array<string, int|string> Empty when the button has no outline.
+	 */
+	private function get_secondary_button_border_width() {
+		$appearance = get_theme_mod( Config::MODS_BUTTON_SECONDARY_STYLE, neve_get_button_appearance_default( 'secondary' ) );
+
+		if ( ! isset( $appearance['type'], $appearance['borderWidth'] ) || $appearance['type'] !== 'outline' ) {
+			return [];
+		}
+
+		return (array) $appearance['borderWidth'];
 	}
 
 	/**

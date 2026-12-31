@@ -67,7 +67,7 @@ class Css_Prop {
 	 *
 	 * @return string
 	 */
-	private static function css_unit( $unit ) {
+	public static function css_unit( $unit ) {
 		return is_string( $unit ) && preg_match( '/^(?:[a-z%]*|—)$/iu', $unit ) ? $unit : 'px';
 	}
 
