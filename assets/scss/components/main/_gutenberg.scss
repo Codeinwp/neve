@@ -152,11 +152,12 @@ blockquote {
 
 @mixin gutenberg--laptop() {
 
+	// At least the column, up to 98vw. 1em is the core Cover side padding.
 	.alignwide {
-		width: 70vw;
-		max-width: 70vw;
-		margin-left: calc(50% - 35vw);
-		margin-right: calc(50% - 35vw);
+		width: min(98vw, max(70vw, 100% + 2em));
+		max-width: 98vw;
+		margin-left: calc(50% - min(49vw, max(35vw, 50% + 1em)));
+		margin-right: calc(50% - min(49vw, max(35vw, 50% + 1em)));
 	}
 }
 

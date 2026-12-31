@@ -218,17 +218,17 @@ class Metabox_Settings {
 			.wp-block,
 			.block-editor-block-list__layout > .wp-block-separator,
 			.block-editor-block-list__layout > .wp-block-separator:not(.is-style-wide):not(.is-style-dots) {
-			    max-width: %s;
+			    max-width: %1$s;
 			}
 
 			.wp-block[data-align="wide"] {
-			    max-width: 70vw;
+			    max-width: max(70vw, %1$s);
 			}
 
 			.wp-block[data-align="full"] {
 			    max-width: none;
 			}
-			h1.editor-post-title { opacity: %s; }
+			h1.editor-post-title { opacity: %2$s; }
 			',
 			$editor_width_normal,
 			$editor_title_opacity

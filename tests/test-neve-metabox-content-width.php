@@ -141,6 +141,33 @@ class TestNeveMetaboxContentWidth extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Content width settings and the editor width they give to normal blocks.
+	 *
+	 * @return array<string, array{0: string, 1: string, 2: string}>
+	 */
+	public function data_editor_widths(): array {
+		return array(
+			'contained'  => array( 'contained', '100', '1170px' ),
+			'full width' => array( 'full-width', '60', '60%' ),
+		);
+	}
+
+	/**
+	 * Wide blocks are never narrower than normal blocks in the editor.
+	 *
+	 * @dataProvider data_editor_widths
+	 *
+	 * @param string $container the container layout of the page.
+	 * @param string $width the stored content width.
+	 * @param string $expected the width of normal blocks.
+	 */
+	public function test_wide_editor_blocks_are_not_narrower_than_normal_ones( string $container, string $width, string $expected ): void {
+		$styles = $this->render_editor_styles( $container, $width );
+
+		$this->assertStringContainsString( "max-width: max(70vw, $expected);", $styles );
+	}
+
+	/**
 	 * Full-width and wide blocks follow the container width in a contained layout.
 	 */
 	public function test_contained_blocks_use_the_container_variable(): void {

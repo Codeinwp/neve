@@ -30,22 +30,49 @@ test.describe('Aligned block content', () => {
 		await deleteCreatedContent(request);
 	});
 
-	test('lines up with the page content', async ({ page, request }) => {
+	// At 1400px, 70% of the window is narrower than the page content.
+	for (const width of [VIEWPORT.width, 1400]) {
+		test(`lines up with the page content in a ${width}px window`, async ({
+			page,
+			request,
+		}) => {
+			await page.setViewportSize({ width, height: VIEWPORT.height });
+			await page.goto(
+				await createContent(
+					request,
+					'pages',
+					`Cover width page ${width}`,
+					CONTENT
+				)
+			);
+
+			const text = await getBox(page, '.plain-text');
+			for (const selector of [
+				'.wp-block-cover.alignfull',
+				'.wp-block-cover.alignwide',
+				'.wp-block-group.alignfull',
+				'.wp-block-group.alignwide',
+			]) {
+				const outer = await getBox(page, selector);
+				expect(outer.width).toBeGreaterThan(text.width + 20);
+				expectSameBox(await getBox(page, selector, INNER), text);
+			}
+		});
+	}
+
+	test('keeps wide blocks at 70% of the window next to a narrower column', async ({
+		page,
+		request,
+	}) => {
+		await page.setViewportSize({ width: 1400, height: 1080 });
 		await page.goto(
-			await createContent(request, 'pages', 'Cover width page', CONTENT)
+			await createContent(request, 'posts', 'Wide block post', CONTENT)
 		);
 
-		const text = await getBox(page, '.plain-text');
-		for (const selector of [
-			'.wp-block-cover.alignfull',
-			'.wp-block-cover.alignwide',
-			'.wp-block-group.alignfull',
-			'.wp-block-group.alignwide',
-		]) {
-			const outer = await getBox(page, selector);
-			expect(outer.width).toBeGreaterThan(text.width + 20);
-			expectSameBox(await getBox(page, selector, INNER), text);
-		}
+		expectSameBox(await getBox(page, '.wp-block-cover.alignwide'), {
+			left: 210,
+			width: 980,
+		});
 	});
 
 	test('follows the content width of the blog post list', async ({
