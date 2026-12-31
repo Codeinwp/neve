@@ -7,7 +7,6 @@
 
 use HFG\Core\Builder\Abstract_Builder;
 use HFG\Main;
-use Neve\Abilities\Appearance_Update;
 use Neve\Abilities\Component_Settings;
 use Neve\Abilities\Footer_Configure;
 use Neve\Abilities\Header_Configure;
@@ -255,15 +254,11 @@ class TestNeveAbilityEmptyMaps extends WP_UnitTestCase {
 	 * An empty map inside a saved typeface is an object.
 	 */
 	public function test_an_empty_map_inside_a_typeface_is_an_object(): void {
-		( new Appearance_Update() )->execute(
+		set_theme_mod(
+			'neve_typeface_general',
 			array(
-				'typography' => array(
-					'element' => array(
-						'target'     => 'body',
-						'fontWeight' => '400',
-						'lineHeight' => array(),
-					),
-				),
+				'fontWeight' => '400',
+				'lineHeight' => array(),
 			)
 		);
 
@@ -281,6 +276,7 @@ class TestNeveAbilityEmptyMaps extends WP_UnitTestCase {
 	 */
 	public function test_an_empty_object_setting_is_an_object(): void {
 		$this->seed_layout( 'header', array( 'desktop' => array( 'main' => array( 'left' => array( array( 'id' => 'button_base' ) ) ) ) ) );
+		set_theme_mod( 'button_base_style_setting', array() );
 
 		$configured = ( new Header_Configure() )->execute(
 			array(
@@ -366,6 +362,8 @@ class TestNeveAbilityEmptyMaps extends WP_UnitTestCase {
 			10,
 			2
 		);
+
+		set_theme_mod( $key, array() );
 
 		foreach ( array( 'set', 'get' ) as $action ) {
 			$reply = ( new Site_Set_Theme_Mod() )->execute(

@@ -196,6 +196,11 @@ class Config {
 	const CONTENT_DEFAULT_PADDING = 30;
 
 	/**
+	 * Viewport width without the scrollbar, which `100vw` includes. Set by the inline frontend script.
+	 */
+	const CSS_VIEWPORT_WIDTH = 'var(--nv-viewport, 100vw)';
+
+	/**
 	 * Keys for directional values.
 	 *
 	 * @var string[]

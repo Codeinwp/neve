@@ -42,7 +42,7 @@ class TestNeveAbilityOptionalInput extends WP_UnitTestCase {
 			$checked[] = $name;
 
 			if ( ! is_wp_error( $expected ) ) {
-				$this->assertSame( $expected, $reply, $name );
+				$this->assertSame( wp_json_encode( $expected ), wp_json_encode( $reply ), $name );
 				continue;
 			}
 

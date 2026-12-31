@@ -10,7 +10,7 @@ namespace Neve\Views\Pluggable;
 use Neve\Core\Dynamic_Css;
 use Neve\Core\Settings\Config;
 use Neve\Core\Settings\Mods;
-use Neve\Core\Styles\Dynamic_Selector;
+use Neve\Customizer\Defaults\Layout;
 
 /**
  * Class Metabox_Settings
@@ -18,6 +18,8 @@ use Neve\Core\Styles\Dynamic_Selector;
  * @package Neve\Views\Pluggable
  */
 class Metabox_Settings {
+	use Layout;
+
 	const CONTENT_WIDTH          = 'neve_meta_content_width';
 	const ENABLE_CONTENT_WIDTH   = 'neve_meta_enable_content_width';
 	const CONTAINER              = 'neve_meta_container';
@@ -189,22 +191,23 @@ class Metabox_Settings {
 	 */
 	public function editor_content_width() {
 		global $post_type;
-		$meta_value = $this->get_content_width();
-		$container  = $this->get_current_layout();
+		$content_width = $this->get_content_width();
+		$container     = $this->get_current_layout();
 
+		if ( empty( $content_width ) ) {
+			// The site editor can store a post type object here.
+			$edited_type   = is_string( $post_type ) ? $post_type : '';
+			$content_width = $this->get_post_type_content_width( $edited_type, $container );
+		}
 
 		// If contained, we set the block max-width based on the desktop container width.
 		if ( $container === 'contained' ) {
-			$editor_width = Mods::get( Config::MODS_CONTAINER_WIDTH );
-			$editor_width = isset( $editor_width['desktop'] ) ? (int) $editor_width['desktop'] : 1170;
-			if ( empty( $meta_value ) ) {
-				$meta_key   = $post_type === 'post' ? Config::MODS_SINGLE_CONTENT_WIDTH : Config::MODS_OTHERS_CONTENT_WIDTH;
-				$meta_value = Mods::get( $meta_key, $this->get_content_width_default() );
-			}
-			$editor_width_normal = round( ( $meta_value / 100 ) * $editor_width ) . 'px';
+			$editor_width        = Mods::get( Config::MODS_CONTAINER_WIDTH );
+			$editor_width        = isset( $editor_width['desktop'] ) ? (int) $editor_width['desktop'] : 1170;
+			$editor_width_normal = round( ( $content_width / 100 ) * $editor_width ) . 'px';
 		} else {
 			// For full-width container, we use the content percent value.
-			$editor_width_normal = ( empty( $meta_value ) ? 100 : $meta_value ) . '%';
+			$editor_width_normal = $content_width . '%';
 		}
 
 		$editor_title_opacity = 1;
@@ -219,17 +222,17 @@ class Metabox_Settings {
 			.wp-block,
 			.block-editor-block-list__layout > .wp-block-separator,
 			.block-editor-block-list__layout > .wp-block-separator:not(.is-style-wide):not(.is-style-dots) {
-			    max-width: %s;
+			    max-width: %1$s;
 			}
 
 			.wp-block[data-align="wide"] {
-			    max-width: 70vw;
+			    max-width: max(70vw, %1$s);
 			}
 
 			.wp-block[data-align="full"] {
 			    max-width: none;
 			}
-			h1.editor-post-title { opacity: %s; }
+			h1.editor-post-title { opacity: %2$s; }
 			',
 			$editor_width_normal,
 			$editor_title_opacity
@@ -329,16 +332,19 @@ class Metabox_Settings {
 	}
 
 	/**
-	 * Get content width status.
+	 * Check if the template that renders the current view uses a contained layout.
 	 *
-	 * @return int
+	 * @return bool
 	 */
-	private function get_content_width_default() {
-		if ( (int) $this->get_post_id() === (int) get_option( 'woocommerce_checkout_page_id' ) ) {
-			return 100;
+	private function is_template_contained(): bool {
+		$context = 'single-page';
+		if ( is_home() ) {
+			$context = 'blog-archive';
+		} elseif ( is_single() && ! is_singular( [ 'product', 'download' ] ) ) {
+			$context = 'single-post';
 		}
 
-		return 70;
+		return strpos( apply_filters( 'neve_container_class_filter', 'container', $context ), 'container-fluid' ) === false;
 	}
 
 	/**
@@ -352,8 +358,8 @@ class Metabox_Settings {
 		}
 
 		$sidebar_width   = 100 - absint( $meta_value );
-		$container       = $this->get_current_layout();
-		$container_class = $container === 'contained' ? ' .container ' : ' .container-fluid ';
+		$is_contained    = $this->is_template_contained();
+		$container_class = $is_contained ? ' .container ' : ' .container-fluid ';
 		// Add the `!important` if in customizer, so that the live refresh doesn't affect this.
 		$important    = '';
 		$hide_sidebar = '';
@@ -364,29 +370,19 @@ class Metabox_Settings {
 				$hide_sidebar = 'display: none;';
 			}
 		}
-		$max_width = Mods::to_json( Config::MODS_CONTAINER_WIDTH );
-		$extra_css = '';
-		if ( $container === 'contained' ) {
-			$extra_css = sprintf(
-				'
+		$contained_width = 'calc(min(var(--container), ' . Config::CSS_VIEWPORT_WIDTH . ') * %s / 100 - ' . Config::CONTENT_DEFAULT_PADDING . 'px)';
+		$extra_css       = '';
+		if ( $is_contained ) {
+			$extra_css = '
 			#content.neve-main .container .alignfull > [class*="__inner-container"],#content.neve-main .alignwide > [class*="__inner-container"]{
-				max-width: %s;
+				max-width: ' . sprintf( $contained_width, 100 ) . ';
 			}
-			@media(min-width: 576px){
-				#content.neve-main .container .alignfull > [class*="__inner-container"],#content.neve-main .alignwide > [class*="__inner-container"]{
-					max-width: %s;
-				}
-			}
-			',
-				( $max_width[ Dynamic_Selector::MOBILE ] - Config::CONTENT_DEFAULT_PADDING ) . 'px',
-				( $max_width[ Dynamic_Selector::TABLET ] - Config::CONTENT_DEFAULT_PADDING ) . 'px'
-			);
+			';
 		}
 
-		$desktop_value = $container === 'contained'
-			? round( ( $meta_value / 100 ) * $max_width[ Dynamic_Selector::DESKTOP ] - Config::CONTENT_DEFAULT_PADDING ) . 'px'
-			: 'calc(' . $meta_value . '% + ' . ( Config::CONTENT_DEFAULT_PADDING / 2 ) . 'px)';
-
+		$desktop_value = $is_contained
+			? sprintf( $contained_width, $meta_value )
+			: 'calc((' . Config::CSS_VIEWPORT_WIDTH . ' + ' . Config::CONTENT_DEFAULT_PADDING . 'px) * ' . $meta_value . ' / 100 - ' . Config::CONTENT_DEFAULT_PADDING . 'px)';
 
 		$style = $extra_css . '
 		@media(min-width: 960px) {

@@ -29,6 +29,11 @@ $overlay: rgba(0, 0, 0, 0.75);
 		z-index: 10;
 		color: var(--color, #fff);
 		padding: var(--padding, 25px);
+
+		// A size container adds no width of its own.
+		&:has(.alignfull, .alignwide) {
+			width: 100%;
+		}
 	}
 
 	a:not(.button) {
