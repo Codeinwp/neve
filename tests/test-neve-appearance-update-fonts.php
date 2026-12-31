@@ -121,19 +121,46 @@ class TestNeveAppearanceUpdateFonts extends WP_UnitTestCase {
 	}
 
 	/**
-	 * The typeface control's 'none' weight resets a weight and is saved.
+	 * The 'none' weight gives the same CSS as no saved weight, and keeps the other typography values.
+	 *
+	 * @dataProvider weight_targets
+	 *
+	 * @param string $mod      Theme mod that holds the typography.
+	 * @param string $variable CSS variable of the weight.
 	 */
-	public function test_font_weight_none_is_saved(): void {
-		$result = $this->run_ability(
-			array(
-				'typography' => array( 'element' => array( 'target' => 'body', 'fontWeight' => 'none' ) ),
-				'buttons'    => array( 'primary' => array( 'fontWeight' => 'none' ) ),
-			)
-		);
+	public function test_font_weight_none_removes_the_weight( string $mod, string $variable ): void {
+		$send = function ( array $props ) use ( $mod ): void {
+			$input = 'neve_button_typeface' === $mod
+				? array( 'buttons' => array( 'primary' => $props ) )
+				: array( 'typography' => array( 'element' => $props + array( 'target' => 'neve_h2_typeface_general' === $mod ? 'h2' : 'body' ) ) );
+			$this->assertIsArray( $this->run_ability( $input ) );
+		};
 
-		$this->assertIsArray( $result );
-		$this->assertSame( 'none', get_theme_mod( 'neve_typeface_general' )['fontWeight'] );
-		$this->assertSame( 'none', get_theme_mod( 'neve_button_typeface' )['fontWeight'] );
+		$send( array( 'fontWeight' => 'none' ) );
+		$this->assertFalse( get_theme_mod( $mod ) );
+
+		$send( array( 'textTransform' => 'uppercase' ) );
+		$unset = $this->get_frontend_css();
+
+		$send( array( 'fontWeight' => '300' ) );
+		$this->assertMatchesRegularExpression( '/' . $variable . ':\s*300;/', $this->get_frontend_css() );
+
+		$send( array( 'fontWeight' => 'none' ) );
+		$this->assertSame( array( 'textTransform' => 'uppercase' ), get_theme_mod( $mod ) );
+		$this->assertSame( $unset, $this->get_frontend_css() );
+	}
+
+	/**
+	 * Settings that take a weight from the ability.
+	 *
+	 * @return array<string, array{string, string}>
+	 */
+	public function weight_targets(): array {
+		return array(
+			'body'           => array( 'neve_typeface_general', '--bodyfontweight' ),
+			'heading'        => array( 'neve_h2_typeface_general', '--h2fontweight' ),
+			'primary button' => array( 'neve_button_typeface', '--btnfontweight' ),
+		);
 	}
 
 	/**

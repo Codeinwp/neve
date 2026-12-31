@@ -235,11 +235,7 @@ trait Css_Vars {
 				Dynamic_Selector::META_KEY => $typeface . '.textTransform',
 			],
 			'--secondarybtnfontweight'    => [
-				Dynamic_Selector::META_KEY    => $typeface . '.fontWeight',
-				Dynamic_Selector::META_FILTER => function ( $css_prop, $value ) {
-					// 'none' is the reset choice, not a CSS weight.
-					return is_numeric( $value ) ? $css_prop . ':' . $value . ';' : '';
-				},
+				Dynamic_Selector::META_KEY => $typeface . '.fontWeight',
 			],
 		];
 
