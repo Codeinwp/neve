@@ -168,6 +168,42 @@ class TestNeveMetaboxContentWidth extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Editor widths when neither the post nor the Customizer sets a content width.
+	 *
+	 * @return array<string, array{0: string, 1: string, 2: string}>
+	 */
+	public function data_default_editor_widths(): array {
+		return array(
+			'contained page'  => array( 'page', 'contained', '1170px' ),
+			'contained post'  => array( 'post', 'contained', '819px' ),
+			'full-width page' => array( 'page', 'full-width', '100%' ),
+			'full-width post' => array( 'post', 'full-width', '70%' ),
+		);
+	}
+
+	/**
+	 * The editor uses the front-end default width of the post type.
+	 *
+	 * @dataProvider data_default_editor_widths
+	 *
+	 * @param string $type the post type.
+	 * @param string $container the container layout of the post.
+	 * @param string $expected the width of normal blocks.
+	 */
+	public function test_editor_uses_the_front_end_default_width( string $type, string $container, string $expected ): void {
+		global $post, $post_type;
+
+		$post      = self::factory()->post->create_and_get( array( 'post_type' => $type ) );
+		$post_type = $type;
+		update_post_meta( $post->ID, Metabox_Settings::CONTAINER, $container );
+
+		( new Metabox_Settings() )->editor_content_width();
+		$styles = implode( '', (array) wp_styles()->get_data( 'neve-gutenberg-style', 'after' ) );
+
+		$this->assertStringContainsString( "max-width: $expected;", $styles );
+	}
+
+	/**
 	 * Full-width and wide blocks follow the container width in a contained layout.
 	 */
 	public function test_contained_blocks_use_the_container_variable(): void {

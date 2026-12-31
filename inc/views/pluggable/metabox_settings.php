@@ -10,6 +10,7 @@ namespace Neve\Views\Pluggable;
 use Neve\Core\Dynamic_Css;
 use Neve\Core\Settings\Config;
 use Neve\Core\Settings\Mods;
+use Neve\Customizer\Defaults\Layout;
 
 /**
  * Class Metabox_Settings
@@ -17,6 +18,8 @@ use Neve\Core\Settings\Mods;
  * @package Neve\Views\Pluggable
  */
 class Metabox_Settings {
+	use Layout;
+
 	const CONTENT_WIDTH          = 'neve_meta_content_width';
 	const ENABLE_CONTENT_WIDTH   = 'neve_meta_enable_content_width';
 	const CONTAINER              = 'neve_meta_container';
@@ -188,22 +191,21 @@ class Metabox_Settings {
 	 */
 	public function editor_content_width() {
 		global $post_type;
-		$meta_value = $this->get_content_width();
-		$container  = $this->get_current_layout();
+		$content_width = $this->get_content_width();
+		$container     = $this->get_current_layout();
 
+		if ( empty( $content_width ) ) {
+			$content_width = $this->get_post_type_content_width( (string) $post_type );
+		}
 
 		// If contained, we set the block max-width based on the desktop container width.
 		if ( $container === 'contained' ) {
-			$editor_width = Mods::get( Config::MODS_CONTAINER_WIDTH );
-			$editor_width = isset( $editor_width['desktop'] ) ? (int) $editor_width['desktop'] : 1170;
-			if ( empty( $meta_value ) ) {
-				$meta_key   = $post_type === 'post' ? Config::MODS_SINGLE_CONTENT_WIDTH : Config::MODS_OTHERS_CONTENT_WIDTH;
-				$meta_value = Mods::get( $meta_key, $this->get_content_width_default() );
-			}
-			$editor_width_normal = round( ( $meta_value / 100 ) * $editor_width ) . 'px';
+			$editor_width        = Mods::get( Config::MODS_CONTAINER_WIDTH );
+			$editor_width        = isset( $editor_width['desktop'] ) ? (int) $editor_width['desktop'] : 1170;
+			$editor_width_normal = round( ( $content_width / 100 ) * $editor_width ) . 'px';
 		} else {
 			// For full-width container, we use the content percent value.
-			$editor_width_normal = ( empty( $meta_value ) ? 100 : $meta_value ) . '%';
+			$editor_width_normal = $content_width . '%';
 		}
 
 		$editor_title_opacity = 1;
@@ -325,19 +327,6 @@ class Metabox_Settings {
 		}
 
 		return $meta_value;
-	}
-
-	/**
-	 * Get content width status.
-	 *
-	 * @return int
-	 */
-	private function get_content_width_default() {
-		if ( (int) $this->get_post_id() === (int) get_option( 'woocommerce_checkout_page_id' ) ) {
-			return 100;
-		}
-
-		return 70;
 	}
 
 	/**

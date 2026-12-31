@@ -8,6 +8,8 @@
 namespace Neve\Customizer\Defaults;
 
 use Neve\Core\Migration_Flags;
+use Neve\Core\Settings\Config;
+use Neve\Core\Settings\Mods;
 
 /**
  * Trait Layout
@@ -59,6 +61,23 @@ trait Layout {
 	}
 
 	/**
+	 * Get the Customizer content width that the front end uses for a post type.
+	 *
+	 * @param string $post_type the post type.
+	 *
+	 * @return int Width in percent.
+	 */
+	private function get_post_type_content_width( string $post_type ): int {
+		$theme_mod = $post_type === 'page' ? Config::MODS_OTHERS_CONTENT_WIDTH : 'neve_single_' . $post_type . '_' . Config::MODS_CONTENT_WIDTH;
+
+		if ( ! Mods::get( Config::MODS_ADVANCED_LAYOUT_OPTIONS, true ) ) {
+			$theme_mod = Config::MODS_SITEWIDE_CONTENT_WIDTH;
+		}
+
+		return (int) Mods::get( $theme_mod, $this->sidebar_layout_width_default( $theme_mod ) );
+	}
+
+	/**
 	 * Get grid colum default.
 	 *
 	 * @return string
@@ -86,7 +105,10 @@ trait Layout {
 	 *
 	 * @deprecated 3.4.5 Use neve_get_default_meta_value( $field, $default ) instead.
 	 *
-	 * @return array
+	 * @param string $field   Meta field name.
+	 * @param string $default Default value.
+	 *
+	 * @return list<\stdClass>
 	 */
 	public static function get_meta_default_data( $field, $default ) {
 		return neve_get_default_meta_value( $field, $default );
@@ -95,7 +117,7 @@ trait Layout {
 	/**
 	 * Get default values for content vertical spacing.
 	 *
-	 * @return array
+	 * @return array{mobile: array{top: 0, bottom: 0}, tablet: array{top: 0, bottom: 0}, desktop: array{top: 0, bottom: 0}, mobile-unit: 'px', tablet-unit: 'px', desktop-unit: 'px'}
 	 */
 	public function content_vspacing_default() {
 		return [
@@ -182,7 +204,7 @@ trait Layout {
 	/**
 	 * Get the blog content padding default.
 	 *
-	 * @return array
+	 * @return array{mobile: array{top: '', right: '', bottom: '', left: ''}, tablet: array{top: '', right: '', bottom: '', left: ''}, desktop: array{top: '', right: '', bottom: '', left: ''}, mobile-unit: 'px', tablet-unit: 'px', desktop-unit: 'px'}
 	 */
 	public function blog_archive_card_padding_default() {
 		return [
