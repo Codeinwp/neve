@@ -491,11 +491,35 @@ class Appearance_Update extends Abstract_Ability {
 		if ( isset( $props['fontWeight'] ) && 'none' === $props['fontWeight'] ) {
 			unset( $merged['fontWeight'] );
 		}
+		if ( isset( $props['fontSize'] ) ) {
+			$merged['fontSize'] = $this->with_size_units( $merged['fontSize'] );
+		}
 
 		// Saving an empty typeface would replace the theme defaults.
 		if ( $merged !== $current ) {
 			set_theme_mod( $mod, $merged );
 		}
+	}
+
+	/**
+	 * Give each font size without a unit the 'px' it is meant in, because the primary button CSS has no default unit.
+	 *
+	 * @param array<string, int|float|string|array<string, string>> $size Font size, by device, with an optional "suffix".
+	 * @return array<string, int|float|string|array<string, string>>
+	 */
+	private function with_size_units( array $size ) {
+		$units = isset( $size['suffix'] ) ? $size['suffix'] : array();
+		if ( ! is_array( $units ) ) {
+			// One unit for every device.
+			return $size;
+		}
+
+		$units += array_fill_keys( array_keys( array_diff_key( $size, array( 'suffix' => true ) ) ), 'px' );
+		if ( ! empty( $units ) ) {
+			$size['suffix'] = $units;
+		}
+
+		return $size;
 	}
 
 	/**

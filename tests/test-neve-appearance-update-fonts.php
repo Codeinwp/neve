@@ -121,6 +121,43 @@ class TestNeveAppearanceUpdateFonts extends WP_UnitTestCase {
 	}
 
 	/**
+	 * A primary button size without a unit renders in px, and units that were sent or saved stay.
+	 */
+	public function test_button_size_without_a_unit_renders_in_px(): void {
+		$this->run_ability( array( 'buttons' => array( 'primary' => array( 'fontSize' => array( 'mobile' => 24 ) ) ) ) );
+		$this->assertSame( array( '24px' ), $this->get_button_sizes() );
+
+		$this->run_ability(
+			array(
+				'buttons' => array(
+					'primary' => array(
+						'fontSize' => array(
+							'tablet'  => 2,
+							'desktop' => 30,
+							'suffix'  => array( 'tablet' => 'rem' ),
+						),
+					),
+				),
+			)
+		);
+		$this->assertSame( array( '24px', '2rem', '30px' ), $this->get_button_sizes() );
+
+		$this->run_ability( array( 'buttons' => array( 'primary' => array( 'fontSize' => array( 'tablet' => 3 ) ) ) ) );
+		$this->assertSame( array( '24px', '3rem', '30px' ), $this->get_button_sizes() );
+	}
+
+	/**
+	 * Printed primary button sizes, smallest device first.
+	 *
+	 * @return list<string>
+	 */
+	private function get_button_sizes(): array {
+		preg_match_all( '/--btnfs:\s*([^;}]+)/', $this->get_frontend_css(), $matches );
+
+		return $matches[1];
+	}
+
+	/**
 	 * The 'none' weight gives the same CSS as no saved weight, and keeps the other typography values.
 	 *
 	 * @dataProvider weight_targets
