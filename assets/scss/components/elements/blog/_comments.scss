@@ -112,6 +112,8 @@
 
 .nv-comments-list {
 	margin-bottom: $spacing-xxl;
+	// Reset list padding inherited from .nv-content-wrap on pages.
+	padding-left: 0;
 
 	.children {
 		padding-left: $spacing-sm;
