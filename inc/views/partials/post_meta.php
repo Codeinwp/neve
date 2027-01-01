@@ -126,9 +126,13 @@ class Post_Meta extends Base_View {
 		$order = $this->sanitize_order_array( $order );
 		$order = array_values( $order );
 
+		if ( empty( $order ) ) {
+			return;
+		}
+
 		$pid                 = $post_id ? $post_id : get_the_ID();
 		$post_type           = get_post_type( $pid );
-		$markup              = $as_list === true ? '<ul class="nv-meta-list">' : '<span class="nv-meta-list nv-dynamic-meta">';
+		$markup              = '';
 		$tag                 = $as_list === true ? 'li' : 'span';
 		$last_item_on_mobile = $this->get_mobile_last_item( $order );
 		$order_length        = count( $order );
@@ -221,7 +225,16 @@ class Post_Meta extends Base_View {
 					break;
 			}
 		}
-		$markup .= $as_list === true ? '</ul>' : '</span>';
+		if ( $markup === '' ) {
+			return;
+		}
+
+		if ( $as_list === true ) {
+			$markup = '<ul class="nv-meta-list">' . $markup . '</ul>';
+		} else {
+			$markup = '<span class="nv-meta-list nv-dynamic-meta">' . $markup . '</span>';
+		}
+
 		echo ( $markup ); //phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 	}
 
